@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      padding: 1.5rem;
+    }
+
+    .grid {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      border-color: #9ca3af;
+    }
+
+    .card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #e5e7eb;
+    }
+
+    .card-info {
+      padding: 0.75rem 0.9rem;
+    }
+
+    .card-name {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .card-price {
+      font-size: 0.95rem;
+      color: #374151;
+    }
+  </style>
+</head>
+<body>
+  <main class="grid" id="grid"></main>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: "sliding-card-wallet",
+        name: "Two-Tone Sliding Card Wallet",
+        price: 15,
+        image: "images/wallet.png"
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+
+    PRODUCTS.forEach((item) => {
+      const card = document.createElement("a");
+      card.className = "card";
+      card.href = `product.html?id=${encodeURIComponent(item.id)}`;
+
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = item.name;
+
+      const info = document.createElement("div");
+      info.className = "card-info";
+
+      const name = document.createElement("div");
+      name.className = "card-name";
+      name.textContent = item.name;
+
+      const price = document.createElement("div");
+      price.className = "card-price";
+      price.textContent = `$${item.price}`;
+
+      info.append(name, price);
+      card.append(img, info);
+      grid.append(card);
+    });
+  </script>
+</body>
+</html>
