@@ -245,32 +245,20 @@
       color: var(--ink);
     }
 
-    .price-col {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      text-align: right;
-      gap: 0.3rem;
+    .price-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
       flex-shrink: 0;
       margin-left: auto;
-    }
-
-    .card-price {
-      font-size: 0.95rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--price-text);
-      background: var(--price-bg);
-      padding: 0.3rem 0.65rem;
-      border-radius: 999px;
-      border: 1px solid var(--price-border);
     }
 
     .card-shipping {
       display: inline-flex;
       align-items: center;
-      gap: 0.3rem;
-      font-size: 0.75rem;
+      gap: 0.35rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--muted);
       white-space: nowrap;
@@ -278,14 +266,26 @@
     }
 
     .card-shipping svg {
-      width: 14px;
-      height: 14px;
+      width: 19px;
+      height: 19px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
       flex-shrink: 0;
+    }
+
+    .card-price {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--price-text);
+      background: var(--price-bg);
+      padding: 0.35rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--price-border);
+      white-space: nowrap;
     }
 
     /* Footer */
@@ -360,7 +360,6 @@
         price: 6.99,
         image: "images/phone-holder.png"
       }
-      // Copy the block above to add more products later
     ];
 
     const FLAT_SHIPPING = 5.82;
@@ -374,6 +373,29 @@
       </svg>
     `;
 
+    // Delivery time estimate from Rialto, CA using 3-digit ZIP prefix (with state fallback)
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days"; // Inland Empire local
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days"; // SoCal
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days"; // Central / NorCal
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days"; // West / Mountain / Pacific
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days"; // Central / Midwest / South
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";   // East Coast
+      }
+
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
     const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
     document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
 
@@ -384,6 +406,7 @@
       cartLink.href = "signin.html";
     }
 
+    const eta = estimateDeliveryWindow(currentUser);
     const grid = document.getElementById("productGrid");
 
     PRODUCTS.forEach((item) => {
@@ -410,19 +433,20 @@
       name.className = "card-name";
       name.textContent = item.name;
 
-      const priceCol = document.createElement("div");
-      priceCol.className = "price-col";
+      const priceRow = document.createElement("div");
+      priceRow.className = "price-row";
+
+      const shipEl = document.createElement("div");
+      shipEl.className = "card-shipping";
+      shipEl.title = `Flat shipping $${FLAT_SHIPPING.toFixed(2)} • Est. ${eta}`;
+      shipEl.innerHTML = `${TRUCK_ICON}<span>${eta}</span>`;
 
       const price = document.createElement("div");
       price.className = "card-price";
       price.textContent = `$${Number(item.price).toFixed(2)}`;
 
-      const shipEl = document.createElement("div");
-      shipEl.className = "card-shipping";
-      shipEl.innerHTML = `${TRUCK_ICON}<span>+$${FLAT_SHIPPING.toFixed(2)} • 3–5 days</span>`;
-
-      priceCol.append(price, shipEl);
-      footer.append(name, priceCol);
+      priceRow.append(shipEl, price);
+      footer.append(name, priceRow);
       card.append(imgWrap, footer);
       grid.appendChild(card);
     });
