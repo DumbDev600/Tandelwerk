@@ -452,7 +452,7 @@
     PRODUCTS.forEach((item) => {
       const card = document.createElement("a");
       card.className = "card";
-      card.href = `product.html?id=${encodeURIComponent(item.id)}`;
+      card.href = item.url;
 
       const imgWrap = document.createElement("div");
       imgWrap.className = "card-image";
