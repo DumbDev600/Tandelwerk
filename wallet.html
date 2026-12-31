@@ -123,35 +123,35 @@
       pointer-events: none;
     }
 
-    .masked-layer {
+    .layer-wrap {
       position: absolute;
       inset: 0;
-      z-index: 1;
+      pointer-events: none;
+    }
+
+    .layer-wrap.body { z-index: 1; }
+    .layer-wrap.sides { z-index: 2; }
+
+    .layer-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .layer-tint {
+      position: absolute;
+      inset: 0;
+      mix-blend-mode: multiply;
       -webkit-mask-size: contain;
       mask-size: contain;
       -webkit-mask-repeat: no-repeat;
       mask-repeat: no-repeat;
       -webkit-mask-position: center;
       mask-position: center;
-      -webkit-mask-image: url("images/wallet-body.png");
-      mask-image: url("images/wallet-body.png");
-      background: #1e293b;
       transition: background-color 0.2s ease;
-    }
-
-    .masked-layer.sides {
-      z-index: 2;
-      -webkit-mask-image: url("images/wallet-sides.png");
-      mask-image: url("images/wallet-sides.png");
-      background: #e11d48;
-    }
-
-    .masked-layer .shading {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      mix-blend-mode: multiply;
-      display: block;
     }
 
     .title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
@@ -273,11 +273,23 @@
     <section class="product-layout">
       <div class="stage">
         <img class="stage-bg" src="images/wallet-bg.png" alt="" aria-hidden="true" />
-        <div class="masked-layer" id="bodyMask">
-          <img class="shading" src="images/wallet-body.png" alt="Wallet body" />
+
+        <div class="layer-wrap body">
+          <img class="layer-img" src="images/wallet-body.png" alt="Wallet body" />
+          <div
+            class="layer-tint"
+            id="bodyMask"
+            style="background-color: #1e293b; -webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"
+          ></div>
         </div>
-        <div class="masked-layer sides" id="sidesMask">
-          <img class="shading" src="images/wallet-sides.png" alt="Wallet sides" />
+
+        <div class="layer-wrap sides">
+          <img class="layer-img" src="images/wallet-sides.png" alt="Wallet sides" />
+          <div
+            class="layer-tint"
+            id="sidesMask"
+            style="background-color: #e11d48; -webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
+          ></div>
         </div>
       </div>
 
@@ -363,7 +375,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "swatch" + (c.hex === initialHex ? " active" : "");
-        btn.style.background = c.hex;
+        btn.style.backgroundColor = c.hex;
         btn.title = c.name;
         btn.addEventListener("click", () => {
           wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
@@ -377,13 +389,13 @@
     buildSwatches("bodySwatches", (c) => {
       bodyColor = c;
       document.getElementById("bodyLabel").textContent = c.name;
-      document.getElementById("bodyMask").style.background = c.hex;
+      document.getElementById("bodyMask").style.backgroundColor = c.hex;
     }, bodyColor.hex);
 
     buildSwatches("sidesSwatches", (c) => {
       sidesColor = c;
       document.getElementById("sidesLabel").textContent = c.name;
-      document.getElementById("sidesMask").style.background = c.hex;
+      document.getElementById("sidesMask").style.backgroundColor = c.hex;
     }, sidesColor.hex);
 
     const qtyVal = document.getElementById("qtyVal");
