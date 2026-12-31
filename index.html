@@ -231,7 +231,7 @@
 
     .card-footer {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 0.75rem;
       padding: 1rem 1.15rem;
@@ -243,10 +243,18 @@
       font-weight: 600;
       line-height: 1.3;
       color: var(--ink);
+      padding-top: 0.15rem;
+    }
+
+    .price-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.3rem;
+      flex-shrink: 0;
     }
 
     .card-price {
-      flex-shrink: 0;
       font-size: 0.95rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
@@ -255,6 +263,14 @@
       padding: 0.3rem 0.65rem;
       border-radius: 999px;
       border: 1px solid var(--price-border);
+    }
+
+    .card-shipping {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Footer */
@@ -273,7 +289,7 @@
   <header class="header">
     <div class="header-inner">
       <div class="header-left">
-        <a href="signin.html" class="icon-btn" aria-label="Sign in" title="Sign In">
+        <a href="signin.html" class="icon-btn" aria-label="Account" title="Account">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="8" r="4"></circle>
             <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
@@ -293,7 +309,7 @@
       <a href="index.html" class="brand">Tandelwerk</a>
 
       <div class="header-right">
-        <a href="checkout.html" class="cart-pill" aria-label="Shopping basket" title="Basket">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
           <span class="cart-cost" id="cartCost">$0.00</span>
           <span class="icon-btn">
             <svg viewBox="0 0 24 24">
@@ -312,15 +328,10 @@
   </main>
 
   <footer class="footer">
-    This is just a demo site - Purchases cannot be made yet
+    This is just a demo site - Purchases cannot be made
   </footer>
 
   <script>
-    const cartLink = document.querySelector(".cart-pill");
-const currentUser = localStorage.getItem("tandelwerk_user");
-if (!currentUser) {
-  cartLink.href = "signin.html";
-}
     const PRODUCTS = [
       {
         id: "sliding-card-wallet",
@@ -337,8 +348,17 @@ if (!currentUser) {
       // Copy the block above to add more products later
     ];
 
+    const FLAT_SHIPPING = 5.82;
+
     const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
     document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
+
+    const rawUser = localStorage.getItem("tandelwerk_user");
+    const currentUser = rawUser ? JSON.parse(rawUser) : null;
+    const cartLink = document.getElementById("cartLink");
+    if (!currentUser) {
+      cartLink.href = "signin.html";
+    }
 
     const grid = document.getElementById("productGrid");
 
@@ -366,11 +386,19 @@ if (!currentUser) {
       name.className = "card-name";
       name.textContent = item.name;
 
+      const priceCol = document.createElement("div");
+      priceCol.className = "price-col";
+
       const price = document.createElement("div");
       price.className = "card-price";
-      price.textContent = `$${Number(item.price).toFixed(2).replace(/\.00$/, "")}`;
+      price.textContent = `$${Number(item.price).toFixed(2)}`;
 
-      footer.append(name, price);
+      const shipEl = document.createElement("div");
+      shipEl.className = "card-shipping";
+      shipEl.textContent = `+$${FLAT_SHIPPING.toFixed(2)} • 3–5 days`;
+
+      priceCol.append(price, shipEl);
+      footer.append(name, priceCol);
       card.append(imgWrap, footer);
       grid.appendChild(card);
     });
