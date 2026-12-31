@@ -271,7 +271,7 @@
         <!-- Replace src with your Zelle QR image path -->
         <img class="qr-img" id="zelleQrImg" src="images/zelle-qr.png" alt="Zelle QR Code" />
         <!-- Replace href with your Zelle payment link -->
-        <a class="zelle-link" id="zellePayLink" href="#replace-with-zelle-link" target="_blank" rel="noopener noreferrer">
+        <a class="zelle-link" id="zellePayLink" href="https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==" target="_blank" rel="noopener noreferrer">
           Open Zelle Payment Link
         </a>
         <div class="item-meta">Reference: <strong id="refVal">—</strong></div>
@@ -286,7 +286,7 @@
 
   <script>
     const ZELLE_QR_SRC = "images/zelle-qr.png";
-    const ZELLE_PAY_URL = "#replace-with-zelle-link";
+    const ZELLE_PAY_URL = "https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==";
 
     document.getElementById("zelleQrImg").src = ZELLE_QR_SRC;
     document.getElementById("zellePayLink").href = ZELLE_PAY_URL;
