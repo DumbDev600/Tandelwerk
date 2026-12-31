@@ -105,7 +105,7 @@
     .stage {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 1 / 1;
       border-radius: 14px;
       background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef2f7 100%);
       border: 1px solid var(--line);
@@ -279,7 +279,7 @@
           <div
             class="layer-tint"
             id="bodyMask"
-            style="background-color: #1e293b; -webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"
+            style="background-color: #18181b; -webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"
           ></div>
         </div>
 
@@ -288,7 +288,7 @@
           <div
             class="layer-tint"
             id="sidesMask"
-            style="background-color: #e11d48; -webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
+            style="background-color: #9ca3af; -webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
           ></div>
         </div>
       </div>
@@ -304,11 +304,11 @@
         <div class="ship-meta" id="shipMeta">🚚 Est. 3–5 days • Flat shipping +$5.82</div>
 
         <div class="picker-group">
-          <div class="picker-label">Body Color <span id="bodyLabel">Obsidian</span></div>
+          <div class="picker-label">Body Color <span id="bodyLabel">Black</span></div>
           <div class="swatches" id="bodySwatches"></div>
         </div>
         <div class="picker-group">
-          <div class="picker-label">Sides Color <span id="sidesLabel">Crimson</span></div>
+          <div class="picker-label">Sides Color <span id="sidesLabel">Silver</span></div>
           <div class="swatches" id="sidesSwatches"></div>
         </div>
 
@@ -329,12 +329,16 @@
     const FLAT_SHIPPING = 5.82;
     const ITEM = { id: "sliding-card-wallet", name: "Two-Tone Sliding Card Wallet", price: 9.99 };
     const COLORS = [
-      { name: "Obsidian", hex: "#1e293b" },
-      { name: "Crimson", hex: "#e11d48" },
-      { name: "Cobalt", hex: "#2563eb" },
-      { name: "Forest", hex: "#15803d" },
-      { name: "Amber", hex: "#d97706" },
-      { name: "Bone White", hex: "#e5e7eb" }
+      { name: "Black", hex: "#18181b" },
+      { name: "White", hex: "#f1f5f9" },
+      { name: "Silver", hex: "#9ca3af" },
+      { name: "Gold", hex: "#eab308" },
+      { name: "Red", hex: "#ef4444" },
+      { name: "Orange", hex: "#f97316" },
+      { name: "Yellow", hex: "#facc15" },
+      { name: "Green", hex: "#16a34a" },
+      { name: "Blue", hex: "#2563eb" },
+      { name: "Purple", hex: "#9333ea" }
     ];
 
     function estimateDeliveryWindow(user) {
@@ -366,7 +370,7 @@
       `🚚 Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
 
     let bodyColor = COLORS[0];
-    let sidesColor = COLORS[1];
+    let sidesColor = COLORS[2];
     let qty = 1;
 
     function buildSwatches(containerId, onSelect, initialHex) {
