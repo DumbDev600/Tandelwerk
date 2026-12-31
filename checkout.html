@@ -288,17 +288,6 @@
       color: var(--muted);
     }
 
-    .ref-preview {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 0.72rem 0.85rem;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 1rem;
-    }
-
     .check-row {
       display: flex;
       gap: 0.55rem;
@@ -444,11 +433,6 @@
         </div>
 
         <form id="orderForm">
-          <div class="item-meta" style="margin-bottom:0.35rem; font-weight:700; color:var(--ink);">
-            Zelle Reference (from your account)
-          </div>
-          <div class="ref-preview" id="zelleRefPreview">—</div>
-
           <label class="check-row">
             <input type="checkbox" id="confirmDetails" required />
             <span>My shipping address and basket items are correct.</span>
@@ -481,7 +465,6 @@
     const accountRef = (currentUser && (currentUser.name || currentUser.username))
       ? String(currentUser.name || currentUser.username).trim()
       : "Account";
-    document.getElementById("zelleRefPreview").textContent = accountRef;
 
     const messageBox = document.getElementById("messageBox");
     function showMessage(text, type = "error") {
@@ -524,12 +507,15 @@
     }
 
     function computeAmountSaved(cart) {
-      return cart.reduce((sum, item) => {
+      const totalQty = cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      const itemSavings = cart.reduce((sum, item) => {
         const qty = Number(item.qty || 0);
         const price = Number(item.price || 0);
         const orig = Number(item.compareAtPrice ?? COMPARE_AT_PRICES[item.id] ?? price);
         return sum + Math.max(0, orig - price) * qty;
       }, 0);
+      const shippingSavings = totalQty > 1 ? (totalQty - 1) * FLAT_SHIPPING : 0;
+      return itemSavings + shippingSavings;
     }
 
     function renderCheckout() {
