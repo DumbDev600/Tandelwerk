@@ -482,158 +482,167 @@
     This is just a demo site - Purchases cannot be made
   </footer>
 
-  <script>
-    // Optional: paste your Google Apps Script Web App URL here later
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxu78SWraNgwVqJ1OIF8QqxjehF74ExYEwgGhPk8Hpkzvb6SRoRmecBHH6pPu2aWvMZOg/exec";
+<script>
+  // Paste your Google Apps Script Web App URL (ending in /exec) here:
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxu78SWraNgwVqJ1OIF8QqxjehF74ExYEwgGhPk8Hpkzvb6SRoRmecBHH6pPu2aWvMZOg/exec";
 
-    const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
-    document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
+  const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
+  document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
 
-    const messageBox = document.getElementById("messageBox");
-    const authView = document.getElementById("authView");
-    const profileView = document.getElementById("profileView");
-    const tabSignIn = document.getElementById("tabSignIn");
-    const tabSignUp = document.getElementById("tabSignUp");
-    const signInForm = document.getElementById("signInForm");
-    const signUpForm = document.getElementById("signUpForm");
-    const cartLink = document.getElementById("cartLink");
+  const messageBox = document.getElementById("messageBox");
+  const authView = document.getElementById("authView");
+  const profileView = document.getElementById("profileView");
+  const tabSignIn = document.getElementById("tabSignIn");
+  const tabSignUp = document.getElementById("tabSignUp");
+  const signInForm = document.getElementById("signInForm");
+  const signUpForm = document.getElementById("signUpForm");
+  const cartLink = document.getElementById("cartLink");
 
-    function showMessage(text, type = "error") {
-      messageBox.textContent = text;
-      messageBox.className = `msg ${type}`;
+  function showMessage(text, type = "error") {
+    messageBox.textContent = text;
+    messageBox.className = `msg ${type}`;
+  }
+
+  function clearMessage() {
+    messageBox.textContent = "";
+    messageBox.className = "msg";
+  }
+
+  async function hashPassword(password) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  async function callApi(payload) {
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === "YOUR_WEB_APP_URL_HERE") {
+      throw new Error("APPS_SCRIPT_URL is not set yet in signin.html.");
     }
-
-    function clearMessage() {
-      messageBox.textContent = "";
-      messageBox.className = "msg";
-    }
-
-    async function hashPassword(password) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(password);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-    }
-
-    function getUsers() {
-      return JSON.parse(localStorage.getItem("tandelwerk_users") || "[]");
-    }
-
-    function getCurrentUser() {
-      const raw = localStorage.getItem("tandelwerk_user");
-      return raw ? JSON.parse(raw) : null;
-    }
-
-    function renderView() {
-      const user = getCurrentUser();
-      if (user) {
-        authView.classList.add("hidden");
-        profileView.classList.remove("hidden");
-        document.getElementById("profileName").textContent = user.name || user.username;
-        document.getElementById("profileUsername").textContent = `@${user.username}`;
-        document.getElementById("profileAddress").innerHTML =
-          `${user.street}<br>${user.city}, ${user.state} ${user.zip}`;
-        cartLink.href = "checkout.html";
-      } else {
-        authView.classList.remove("hidden");
-        profileView.classList.add("hidden");
-        cartLink.href = "signin.html";
-      }
-    }
-
-    tabSignIn.addEventListener("click", () => {
-      clearMessage();
-      tabSignIn.classList.add("active");
-      tabSignUp.classList.remove("active");
-      signInForm.classList.remove("hidden");
-      signUpForm.classList.add("hidden");
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
     });
+    return await res.json();
+  }
 
-    tabSignUp.addEventListener("click", () => {
-      clearMessage();
-      tabSignUp.classList.add("active");
-      tabSignIn.classList.remove("active");
-      signUpForm.classList.remove("hidden");
-      signInForm.classList.add("hidden");
-    });
+  function getCurrentUser() {
+    const raw = localStorage.getItem("tandelwerk_user");
+    return raw ? JSON.parse(raw) : null;
+  }
 
-    signUpForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearMessage();
+  function renderView() {
+    const user = getCurrentUser();
+    if (user) {
+      authView.classList.add("hidden");
+      profileView.classList.remove("hidden");
+      document.getElementById("profileName").textContent = user.name || user.username;
+      document.getElementById("profileUsername").textContent = `@${user.username}`;
+      document.getElementById("profileAddress").innerHTML =
+        `${user.street}<br>${user.city}, ${user.state} ${user.zip}`;
+      cartLink.href = "checkout.html";
+    } else {
+      authView.classList.remove("hidden");
+      profileView.classList.add("hidden");
+      cartLink.href = "signin.html";
+    }
+  }
 
-      const username = document.getElementById("upUsername").value.trim().toLowerCase();
+  tabSignIn.addEventListener("click", () => {
+    clearMessage();
+    tabSignIn.classList.add("active");
+    tabSignUp.classList.remove("active");
+    signInForm.classList.remove("hidden");
+    signUpForm.classList.add("hidden");
+  });
+
+  tabSignUp.addEventListener("click", () => {
+    clearMessage();
+    tabSignUp.classList.add("active");
+    tabSignIn.classList.remove("active");
+    signUpForm.classList.remove("hidden");
+    signInForm.classList.add("hidden");
+  });
+
+  signUpForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
+
+    const btn = signUpForm.querySelector(".submit-btn");
+    btn.disabled = true;
+    btn.textContent = "Creating...";
+
+    try {
       const passwordHash = await hashPassword(document.getElementById("upPassword").value);
-      const user = {
-        username,
+      const data = await callApi({
+        action: "signup",
+        username: document.getElementById("upUsername").value.trim().toLowerCase(),
         password_hash: passwordHash,
         name: document.getElementById("upName").value.trim(),
         street: document.getElementById("upStreet").value.trim(),
         city: document.getElementById("upCity").value.trim(),
         state: document.getElementById("upState").value.trim().toUpperCase(),
         zip: document.getElementById("upZip").value.trim()
-      };
+      });
 
-      const users = getUsers();
-      if (users.some((u) => u.username === username)) {
-        showMessage("That username is already taken.", "error");
+      if (!data.ok) {
+        showMessage(data.error || "Could not create account.", "error");
         return;
       }
 
-      users.push(user);
-      localStorage.setItem("tandelwerk_users", JSON.stringify(users));
-
-      const publicUser = {
-        username: user.username,
-        name: user.name,
-        street: user.street,
-        city: user.city,
-        state: user.state,
-        zip: user.zip
-      };
-      localStorage.setItem("tandelwerk_user", JSON.stringify(publicUser));
-
-      showMessage("Account created and signed in!", "success");
+      localStorage.setItem("tandelwerk_user", JSON.stringify(data.user));
+      showMessage("Account created and saved to sheet!", "success");
       renderView();
-    });
+    } catch (err) {
+      showMessage(err.message || "Network error connecting to sheet.", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Create Account";
+    }
+  });
 
-    signInForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearMessage();
+  signInForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
 
-      const username = document.getElementById("inUsername").value.trim().toLowerCase();
+    const btn = signInForm.querySelector(".submit-btn");
+    btn.disabled = true;
+    btn.textContent = "Signing in...";
+
+    try {
       const passwordHash = await hashPassword(document.getElementById("inPassword").value);
+      const data = await callApi({
+        action: "signin",
+        username: document.getElementById("inUsername").value.trim().toLowerCase(),
+        password_hash: passwordHash
+      });
 
-      const users = getUsers();
-      const match = users.find((u) => u.username === username && u.password_hash === passwordHash);
-
-      if (!match) {
-        showMessage("Invalid username or password.", "error");
+      if (!data.ok) {
+        showMessage(data.error || "Invalid username or password.", "error");
         return;
       }
 
-      const publicUser = {
-        username: match.username,
-        name: match.name,
-        street: match.street,
-        city: match.city,
-        state: match.state,
-        zip: match.zip
-      };
-      localStorage.setItem("tandelwerk_user", JSON.stringify(publicUser));
-
+      localStorage.setItem("tandelwerk_user", JSON.stringify(data.user));
       showMessage("Signed in!", "success");
       renderView();
-    });
+    } catch (err) {
+      showMessage(err.message || "Network error connecting to sheet.", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sign In";
+    }
+  });
 
-    document.getElementById("signOutBtn").addEventListener("click", () => {
-      localStorage.removeItem("tandelwerk_user");
-      showMessage("You have been signed out.", "success");
-      renderView();
-    });
-
+  document.getElementById("signOutBtn").addEventListener("click", () => {
+    localStorage.removeItem("tandelwerk_user");
+    showMessage("You have been signed out.", "success");
     renderView();
-  </script>
+  });
+
+  renderView();
+</script>
 </body>
 </html>
