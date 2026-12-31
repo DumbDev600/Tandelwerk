@@ -263,6 +263,7 @@
     }
 
     .summary-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .summary-line.saved strong { color: var(--price-text); }
 
     .summary-total {
       display: flex;
@@ -284,23 +285,18 @@
       margin-bottom: 1rem;
       line-height: 1.5;
       font-size: 0.92rem;
+      color: var(--muted);
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      margin-bottom: 1rem;
-    }
-
-    .field label { font-size: 0.86rem; font-weight: 700; }
-
-    .field input {
-      width: 100%;
-      padding: 0.72rem 0.85rem;
-      border-radius: 10px;
+    .ref-preview {
+      background: var(--bg);
       border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.72rem 0.85rem;
       font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 1rem;
     }
 
     .check-row {
@@ -436,29 +432,29 @@
       </div>
 
       <section class="panel">
-        <h2 class="panel-title">Order Summary &amp; Zelle</h2>
+        <h2 class="panel-title">Order Summary</h2>
 
         <div class="summary-line"><span>Subtotal</span><strong id="subtotalVal">$0.00</strong></div>
-        <div class="summary-line"><span>Flat Shipping</span><strong id="shippingVal">$5.82</strong></div>
+        <div class="summary-line saved"><span>Amount Saved</span><strong id="savedVal">$0.00</strong></div>
+        <div class="summary-line"><span>Flat Shipping (1 rate for full basket)</span><strong id="shippingVal">$5.82</strong></div>
         <div class="summary-total"><span>Total</span><span id="totalVal">$5.82</span></div>
 
         <div class="zelle-box" style="margin-top:1rem;">
-          Send <strong id="zelleAmount">$5.82</strong> via Zelle to <strong>payments@tandelwerk.example</strong>
-          (placeholder—replace with your Zelle info) and include your username in the memo.
+          Follow the Zelle payment instructions on the next page after continuing.
         </div>
 
         <form id="orderForm">
-          <div class="field">
-            <label for="zelleRef">Zelle Sender Name / Reference</label>
-            <input id="zelleRef" type="text" required placeholder="e.g. Alex Rivera / TX-4821" />
+          <div class="item-meta" style="margin-bottom:0.35rem; font-weight:700; color:var(--ink);">
+            Zelle Reference (from your account)
           </div>
+          <div class="ref-preview" id="zelleRefPreview">—</div>
 
           <label class="check-row">
-            <input type="checkbox" id="confirmPaid" required />
-            <span>I have sent (or am sending) the Zelle payment for the exact total above.</span>
+            <input type="checkbox" id="confirmDetails" required />
+            <span>My shipping address and basket items are correct.</span>
           </label>
 
-          <button type="submit" class="submit-btn" id="submitOrderBtn">Place Order</button>
+          <button type="submit" class="submit-btn" id="submitOrderBtn">Continue to Payment</button>
         </form>
       </section>
     </div>
@@ -471,12 +467,21 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxu78SWraNgwVqJ1OIF8QqxjehF74ExYEwgGhPk8Hpkzvb6SRoRmecBHH6pPu2aWvMZOg/exec";
     const FLAT_SHIPPING = 5.82;
+    const COMPARE_AT_PRICES = {
+      "sliding-card-wallet": 12.99,
+      "portable-phone-holder": 9.99
+    };
 
     const rawUser = localStorage.getItem("tandelwerk_user");
     const currentUser = rawUser ? JSON.parse(rawUser) : null;
     if (!currentUser) {
       window.location.replace("signin.html");
     }
+
+    const accountRef = (currentUser && (currentUser.name || currentUser.username))
+      ? String(currentUser.name || currentUser.username).trim()
+      : "Account";
+    document.getElementById("zelleRefPreview").textContent = accountRef;
 
     const messageBox = document.getElementById("messageBox");
     function showMessage(text, type = "error") {
@@ -518,17 +523,27 @@
       return subtotal;
     }
 
+    function computeAmountSaved(cart) {
+      return cart.reduce((sum, item) => {
+        const qty = Number(item.qty || 0);
+        const price = Number(item.price || 0);
+        const orig = Number(item.compareAtPrice ?? COMPARE_AT_PRICES[item.id] ?? price);
+        return sum + Math.max(0, orig - price) * qty;
+      }, 0);
+    }
+
     function renderCheckout() {
       const cart = getCart();
       const subtotal = saveCart(cart);
+      const amountSaved = computeAmountSaved(cart);
       const shipping = cart.length ? FLAT_SHIPPING : 0;
       const total = subtotal + shipping;
 
       document.getElementById("cartCost").textContent = `$${subtotal.toFixed(2)}`;
       document.getElementById("subtotalVal").textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById("savedVal").textContent = `$${amountSaved.toFixed(2)}`;
       document.getElementById("shippingVal").textContent = `$${shipping.toFixed(2)}`;
       document.getElementById("totalVal").textContent = `$${total.toFixed(2)}`;
-      document.getElementById("zelleAmount").textContent = `$${total.toFixed(2)}`;
 
       if (currentUser) {
         const addrLine = [
@@ -538,7 +553,7 @@
         ].filter(Boolean).join("<br>");
         document.getElementById("shippingAddress").innerHTML = addrLine;
         document.getElementById("shippingEta").textContent =
-          `Est. delivery from Rialto, CA: ${estimateDeliveryWindow(currentUser)}`;
+          `Est. delivery: ${estimateDeliveryWindow(currentUser)}`;
       }
 
       const itemsEl = document.getElementById("cartItems");
@@ -596,9 +611,10 @@
 
       const btn = document.getElementById("submitOrderBtn");
       btn.disabled = true;
-      btn.textContent = "Submitting...";
+      btn.textContent = "Creating order...";
 
       const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
+      const amountSaved = computeAmountSaved(cart);
       const total = subtotal + FLAT_SHIPPING;
       const shippingAddress = [
         currentUser.name || currentUser.username,
@@ -606,44 +622,56 @@
         `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
       ].filter(Boolean).join(", ");
 
+      const payload = {
+        action: "create_order",
+        username: currentUser.username,
+        items: cart,
+        subtotal: Number(subtotal.toFixed(2)),
+        shipping: FLAT_SHIPPING,
+        total: Number(total.toFixed(2)),
+        zelle_ref: accountRef,
+        shipping_address: shippingAddress
+      };
+
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "create_order",
-            username: currentUser.username,
-            items: cart,
-            subtotal: Number(subtotal.toFixed(2)),
-            shipping: FLAT_SHIPPING,
-            total: Number(total.toFixed(2)),
-            zelle_ref: document.getElementById("zelleRef").value.trim(),
-            shipping_address: shippingAddress
-          })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!data.ok) {
           showMessage(data.error || "Could not create order.", "error");
           btn.disabled = false;
-          btn.textContent = "Place Order";
+          btn.textContent = "Continue to Payment";
           return;
         }
 
-        localStorage.setItem("tandelwerk_last_order", JSON.stringify({
+        const orderRecord = {
           order_id: data.order_id,
           status: data.status || "Pending Zelle",
+          username: currentUser.username,
+          zelle_ref: accountRef,
+          items: cart,
+          subtotal: Number(subtotal.toFixed(2)),
+          amount_saved: Number(amountSaved.toFixed(2)),
+          shipping: FLAT_SHIPPING,
+          total: Number(total.toFixed(2)),
+          shipping_address: shippingAddress
+        };
+
+        localStorage.setItem("tandelwerk_pending_payment", JSON.stringify(orderRecord));
+        localStorage.setItem("tandelwerk_last_order", JSON.stringify({
+          order_id: data.order_id,
+          status: orderRecord.status,
           total: total.toFixed(2)
         }));
         saveCart([]);
-        renderCheckout();
-        showMessage(`Order ${data.order_id} placed! Redirecting to tracking...`, "success");
-        setTimeout(() => {
-          window.location.href = `track.html?order_id=${encodeURIComponent(data.order_id)}`;
-        }, 900);
+        window.location.href = `payment.html?order_id=${encodeURIComponent(data.order_id)}`;
       } catch (err) {
         showMessage(err.message || "Network error submitting order.", "error");
         btn.disabled = false;
-        btn.textContent = "Place Order";
+        btn.textContent = "Continue to Payment";
       }
     });
 
