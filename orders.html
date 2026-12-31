@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --price-text: #15803d;
+      --price-bg: #dcfce7;
+      --price-border: #bbf7d0;
+      --warn-text: #b45309;
+      --warn-bg: #fef3c7;
+      --warn-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .main {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      flex: 1;
+    }
+
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .order-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+      background: var(--surface);
+    }
+
+    .order-card + .order-card {
+      margin-top: 0.9rem;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .order-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .order-id-btn {
+      appearance: none;
+      border: 1px dashed #94a3b8;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.96rem;
+      font-weight: 800;
+      padding: 0.32rem 0.65rem;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .order-id-btn:hover {
+      border-style: solid;
+      border-color: var(--ink);
+      background: #e2e8f0;
+    }
+
+    .copy-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 800;
+    }
+
+    .pill-pending {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .pill-approved {
+      background: var(--price-bg);
+      color: var(--price-text);
+      border: 1px solid var(--price-border);
+    }
+
+    .pill-rejected {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .order-meta {
+      margin-top: 0.75rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.5rem 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .order-meta strong {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .items-list {
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    .item-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      color: var(--ink);
+    }
+
+    .item-colors {
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .order-foot {
+      margin-top: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .addr {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 0.65rem 1.05rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.18s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      text-align: center;
+      padding: 1.25rem 1.5rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">Tandelwerk</a>
+      <div class="nav-actions">
+        <button type="button" class="btn" id="refreshBtn">Refresh</button>
+        <a href="track.html" class="btn">Track Order</a>
+        <a href="checkout.html" class="btn btn-primary">Basket</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-head">
+      <h1 class="page-title">My Orders</h1>
+      <div class="sub" id="accountLabel"></div>
+    </div>
+
+    <section class="panel" id="ordersPanel">
+      <div class="empty-state">Loading your orders...</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    This is just a demo site - Purchases cannot be made
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+
+    const rawUser = localStorage.getItem("tandelwerk_user");
+    const currentUser = rawUser ? JSON.parse(rawUser) : null;
+    if (!currentUser || !currentUser.username) {
+      window.location.replace("signin.html");
+    }
+
+    const username = String(currentUser.username || "").trim().toLowerCase();
+    document.getElementById("accountLabel").textContent = `Signed in as @${username} • Click an order number to copy`;
+
+    const ordersPanel = document.getElementById("ordersPanel");
+    const toast = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    async function copyOrderId(orderId) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(orderId);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = orderId;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showToast(`Copied ${orderId}`);
+      } catch {
+        showToast(`Order #: ${orderId}`);
+      }
+    }
+
+    function badgeClass(status) {
+      const s = String(status || "").toLowerCase();
+      if (s.includes("approved") || s.includes("paid")) return "pill-approved";
+      if (s.includes("reject") || s.includes("cancel")) return "pill-rejected";
+      return "pill-pending";
+    }
+
+    function formatDate(raw) {
+      if (!raw) return "—";
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return String(raw);
+      return d.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    function parseItems(itemsJson) {
+      if (Array.isArray(itemsJson)) return itemsJson;
+      try {
+        const parsed = JSON.parse(itemsJson || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderOrders(orders) {
+      if (!orders.length) {
+        ordersPanel.innerHTML = `
+          <div class="empty-state">
+            No orders found for <strong>@${escapeHtml(username)}</strong> yet.<br>
+            <a href="index.html" class="btn btn-primary" style="margin-top:1rem;">Browse products</a>
+          </div>
+        `;
+        return;
+      }
+
+      ordersPanel.innerHTML = "";
+
+      orders.forEach((o) => {
+        const orderId = String(o.order_id || "").trim();
+        const status = String(o.status || "Pending Zelle");
+        const items = parseItems(o.items_json);
+        const subtotal = Number(o.subtotal || 0);
+        const shipping = Number(o.shipping || 0);
+        const total = Number(o.total || subtotal + shipping);
+
+        const card = document.createElement("article");
+        card.className = "order-card";
+
+        const itemsHtml = items.length
+          ? items.map((item) => {
+              const name = escapeHtml(item.name || item.id || "Item");
+              const qty = Number(item.qty || 1);
+              const price = Number(item.price || 0);
+              const colorText = item.colors
+                ? `Body: ${escapeHtml(item.colors.body || "—")} • Sides: ${escapeHtml(item.colors.sides || "—")}`
+                : "";
+              return `
+                <div class="item-line">
+                  <div>
+                    <div><strong>${qty}×</strong> ${name}</div>
+                    ${colorText ? `<div class="item-colors">${colorText}</div>` : ""}
+                  </div>
+                  <div><strong>$${(qty * price).toFixed(2)}</strong></div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="item-colors">Items unavailable</div>`;
+
+        card.innerHTML = `
+          <div class="order-top">
+            <div class="order-id-wrap">
+              <button type="button" class="order-id-btn" data-copy="${escapeHtml(orderId)}" title="Click to copy order number">
+                ${escapeHtml(orderId)}
+              </button>
+              <span class="copy-hint">Click to copy</span>
+            </div>
+            <span class="status-pill ${badgeClass(status)}">${escapeHtml(status)}</span>
+          </div>
+
+          <div class="order-meta">
+            <div>Date: <strong>${escapeHtml(formatDate(o.created_at))}</strong></div>
+            <div>Subtotal: <strong>$${subtotal.toFixed(2)}</strong></div>
+            <div>Shipping: <strong>$${shipping.toFixed(2)}</strong></div>
+            <div>Total: <strong>$${total.toFixed(2)}</strong></div>
+          </div>
+
+          <div class="items-list">${itemsHtml}</div>
+
+          <div class="order-foot">
+            <div class="addr">Ship to: ${escapeHtml(o.shipping_address || "—")}</div>
+            <div style="display:flex; gap:0.5rem;">
+              ${status.toLowerCase().includes("pending")
+                ? `<a class="btn" href="payment.html?order_id=${encodeURIComponent(orderId)}">Zelle Payment</a>`
+                : ""}
+              <a class="btn btn-primary" href="track.html?order_id=${encodeURIComponent(orderId)}">Track Order</a>
+            </div>
+          </div>
+        `;
+
+        ordersPanel.appendChild(card);
+      });
+
+      ordersPanel.querySelectorAll(".order-id-btn").forEach((btn) => {
+        btn.addEventListener("click", () => copyOrderId(btn.dataset.copy));
+      });
+    }
+
+    async function loadMyOrders() {
+      ordersPanel.innerHTML = `<div class="empty-state">Loading your orders...</div>`;
+      try {
+        const res = await fetch(
+          `${APPS_SCRIPT_URL}?action=my_orders&username=${encodeURIComponent(username)}`
+        );
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (!data.ok) {
+          ordersPanel.innerHTML = `<div class="empty-state">${escapeHtml(data.error || "Could not load orders.")}</div>`;
+          return;
+        }
+        renderOrders(Array.isArray(data.orders) ? data.orders : []);
+      } catch (err) {
+        ordersPanel.innerHTML = `<div class="empty-state">${escapeHtml(err.message || "Network error loading orders.")}</div>`;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadMyOrders);
+    loadMyOrders();
+  </script>
+</body>
+</html>
