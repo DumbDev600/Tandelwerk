@@ -51,11 +51,13 @@
     </section>
   </main>
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    const APPS_SCRIPT_URL = "[https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec](https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec)";
+    localStorage.removeItem("tandelwerk_pending_order");
+
     const params = new URLSearchParams(window.location.search);
-    const pendingRaw = localStorage.getItem("tandelwerk_pending_order");
-    const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
-    const initialId = params.get("order_id") || (pending && pending.order_id) || "";
+    const lastRaw = localStorage.getItem("tandelwerk_last_order");
+    const lastOrder = lastRaw ? JSON.parse(lastRaw) : null;
+    const initialId = params.get("order_id") || (lastOrder && lastOrder.order_id) || "";
 
     const input = document.getElementById("orderInput");
     const resultBox = document.getElementById("resultBox");
@@ -81,23 +83,14 @@
         }
         const o = data.order;
         const status = String(o.status || "Pending Zelle");
-
-        if (pending && String(pending.order_id).toUpperCase() === clean) {
-          if (status.toLowerCase().includes("approved") || status.toLowerCase().includes("paid")) {
-            localStorage.removeItem("tandelwerk_pending_order");
-            localStorage.setItem("tandelwerk_cart", "[]");
-            localStorage.setItem("tandelwerk_cart_total", "0.00");
-          } else if (status.toLowerCase().includes("reject")) {
-            localStorage.removeItem("tandelwerk_pending_order");
-          }
-        }
-
         const isPending = status.toLowerCase().includes("pending");
+        const isApproved = status.toLowerCase().includes("approved") || status.toLowerCase().includes("paid");
+
         resultBox.innerHTML = `
           <div>Order <strong>${o.order_id}</strong> &nbsp; <span class="status-pill ${badgeClass(status)}">${status}</span></div>
           <div style="margin-top:0.75rem;">Account: <strong>@${o.username}</strong></div>
           <div>Total: <strong>$${Number(o.total || 0).toFixed(2)}</strong></div>
-          <div style="margin-top:0.4rem;">${isPending ? "Waiting for Zelle verification. Your basket stays locked until approved." : (status.toLowerCase().includes("approved") ? "Payment approved! Your basket has been cleared and shipping prep is underway." : "This order was not approved. Your basket is unlocked.")}</div>
+          <div style="margin-top:0.4rem;">${isPending ? "Waiting for Zelle verification. Your basket remains unlocked for new orders." : (isApproved ? "Payment approved! Shipping prep is underway." : "This order was not approved.")}</div>
           <div class="actions">
             ${isPending ? `<a class="btn" href="payment.html?order_id=${encodeURIComponent(o.order_id)}">Back to Zelle Payment</a>` : `<a class="btn" href="index.html">Continue Shopping</a>`}
           </div>
