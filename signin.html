@@ -594,7 +594,7 @@
       }
 
       localStorage.setItem("tandelwerk_user", JSON.stringify(data.user));
-      showMessage("Account created and saved to sheet!", "success");
+      showMessage("Account created!", "success");
       renderView();
     } catch (err) {
       showMessage(err.message || "Network error connecting to sheet.", "error");
