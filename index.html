@@ -26,6 +26,8 @@
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -152,9 +154,11 @@
 
     /* Main Grid */
     .main {
+      width: 100%;
       max-width: 1140px;
       margin: 0 auto;
       padding: 2.5rem 1.5rem 4rem;
+      flex: 1;
     }
 
     .grid {
@@ -252,6 +256,17 @@
       border-radius: 999px;
       border: 1px solid var(--price-border);
     }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      text-align: center;
+      padding: 1.25rem 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -295,6 +310,10 @@
   <main class="main">
     <section class="grid" id="productGrid"></section>
   </main>
+
+  <footer class="footer">
+    This is just a demo site - Purchases cannot be made
+  </footer>
 
   <script>
     const PRODUCTS = [
