@@ -14,6 +14,9 @@
       --price-text: #15803d;
       --price-bg: #dcfce7;
       --price-border: #bbf7d0;
+      --sale-text: #b45309;
+      --sale-bg: #fef3c7;
+      --sale-border: #fde68a;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 12px 30px -10px rgba(15, 23, 42, 0.14);
       --radius: 16px;
@@ -231,7 +234,7 @@
 
     .card-footer {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 0.75rem;
       padding: 1rem 1.15rem;
@@ -243,22 +246,61 @@
       font-weight: 600;
       line-height: 1.3;
       color: var(--ink);
+      padding-top: 0.15rem;
     }
 
-    .price-row {
-      display: inline-flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.75rem;
+    .price-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      gap: 0.35rem;
       flex-shrink: 0;
       margin-left: auto;
+    }
+
+    .price-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .orig-price {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: line-through;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .discount-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--sale-text);
+      background: var(--sale-bg);
+      border: 1px solid var(--sale-border);
+      padding: 0.16rem 0.48rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-price {
+      font-size: 1.08rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--price-text);
+      background: var(--price-bg);
+      padding: 0.35rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--price-border);
+      white-space: nowrap;
     }
 
     .card-shipping {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--muted);
       white-space: nowrap;
@@ -266,8 +308,8 @@
     }
 
     .card-shipping svg {
-      width: 20px;
-      height: 20px;
+      width: 19px;
+      height: 19px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
@@ -279,18 +321,6 @@
     .ship-cost {
       color: var(--ink);
       font-weight: 700;
-    }
-
-    .card-price {
-      font-size: 1.08rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--price-text);
-      background: var(--price-bg);
-      padding: 0.36rem 0.75rem;
-      border-radius: 999px;
-      border: 1px solid var(--price-border);
-      white-space: nowrap;
     }
 
     /* Footer */
@@ -357,12 +387,14 @@
         id: "sliding-card-wallet",
         name: "Two-Tone Sliding Card Wallet",
         price: 9.99,
+        compareAtPrice: 12.99,
         image: "images/wallet.png"
       },
       {
         id: "portable-phone-holder",
         name: "Portable Phone Holder",
         price: 5.99,
+        compareAtPrice: 9.99,
         image: "images/phone-holder.png"
       }
     ];
@@ -438,20 +470,40 @@
       name.className = "card-name";
       name.textContent = item.name;
 
-      const priceRow = document.createElement("div");
-      priceRow.className = "price-row";
+      const priceCol = document.createElement("div");
+      priceCol.className = "price-col";
+
+      const priceTop = document.createElement("div");
+      priceTop.className = "price-top";
+
+      const price = document.createElement("div");
+      price.className = "card-price";
+      price.textContent = `$${Number(item.price).toFixed(2)}`;
+
+      priceTop.appendChild(price);
+
+      if (item.compareAtPrice && item.compareAtPrice > item.price) {
+        const pct = Math.round((1 - item.price / item.compareAtPrice) * 100);
+
+        const orig = document.createElement("span");
+        orig.className = "orig-price";
+        orig.textContent = `$${Number(item.compareAtPrice).toFixed(2)}`;
+
+        const badge = document.createElement("span");
+        badge.className = "discount-badge";
+        badge.textContent = `${pct}% off`;
+
+        priceTop.prepend(orig);
+        priceTop.appendChild(badge);
+      }
 
       const shipEl = document.createElement("div");
       shipEl.className = "card-shipping";
       shipEl.title = `Est. ${eta} • Flat shipping $${FLAT_SHIPPING.toFixed(2)}`;
       shipEl.innerHTML = `${TRUCK_ICON}<span>${eta}</span><span class="ship-cost">+$${FLAT_SHIPPING.toFixed(2)}</span>`;
 
-      const price = document.createElement("div");
-      price.className = "card-price";
-      price.textContent = `$${Number(item.price).toFixed(2)}`;
-
-      priceRow.append(shipEl, price);
-      footer.append(name, priceRow);
+      priceCol.append(priceTop, shipEl);
+      footer.append(name, priceCol);
       card.append(imgWrap, footer);
       grid.appendChild(card);
     });
