@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tandelwerk</title>
+  <title>Tandelwerk — 3D-Printed EDC</title>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -18,7 +18,7 @@
       --sale-bg: #fef3c7;
       --sale-border: #fde68a;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 12px 30px -10px rgba(15, 23, 42, 0.14);
+      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
       --radius: 16px;
     }
 
@@ -31,165 +31,57 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      -webkit-font-smoothing: antialiased;
     }
 
     a { color: inherit; text-decoration: none; }
 
-    /* Header */
     .header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
       padding: 0.9rem 1.25rem;
     }
 
     .header-inner {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+      max-width: 1140px;
+      margin: 0 auto;
       gap: 1rem;
     }
 
-    .header-left {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 0.85rem;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.75rem;
-    }
-
-    .icon-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .icon-btn:hover {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-
-    .icon-btn svg {
-      width: 32px;
-      height: 32px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .brand {
-      font-size: 2.3rem;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      text-align: center;
-      color: var(--ink);
-      line-height: 1;
-    }
+    .brand { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.04em; }
 
     .cart-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.85rem;
-      padding: 0.3rem 0.3rem 0.3rem 1.15rem;
-      border-radius: 16px;
+      gap: 0.65rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 14px;
       border: 1px solid var(--line);
       background: var(--surface);
-      box-shadow: var(--shadow-sm);
-      transition: all 0.18s ease;
-    }
-
-    .cart-pill:hover {
-      border-color: #cbd5e1;
-      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
-      transform: translateY(-1px);
-    }
-
-    .cart-cost {
-      font-size: 1.35rem;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
       color: var(--price-text);
     }
 
-    .cart-pill .icon-btn {
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      border: none;
-      background: var(--ink);
-      color: #ffffff;
-      box-shadow: none;
-    }
-
-    .cart-pill .icon-btn svg {
-      width: 28px;
-      height: 28px;
-    }
-
-    .cart-pill:hover .icon-btn {
-      background: var(--price-text);
-    }
-
-    /* Main Grid */
     .main {
       width: 100%;
       max-width: 1140px;
       margin: 0 auto;
-      padding: 2.5rem 1.5rem 4rem;
+      padding: 2rem 1.25rem 3.5rem;
       flex: 1;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
     }
 
-    @media (max-width: 860px) {
-      .grid { grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
-      .brand { font-size: 1.75rem; }
-    }
-    
-  @media (max-width: 560px) {
-      .header { padding: 0.75rem 0.9rem; }
-      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
-      .brand { font-size: 1.35rem; }
-      .icon-btn { width: 48px; height: 48px; border-radius: 12px; }
-      .icon-btn svg { width: 24px; height: 24px; }
-      .cart-cost { display: none; }
-      .cart-pill { padding: 0; border: none; background: transparent; box-shadow: none; }
-      .cart-pill .icon-btn { width: 48px; height: 48px; }
-      .cart-pill .icon-btn svg { width: 24px; height: 24px; }
-      .grid { grid-template-columns: 1fr; }
-      .orig-price { display: none; }
-    }
-
-    /* Product Cards */
     .card {
       display: flex;
       flex-direction: column;
@@ -198,179 +90,109 @@
       border-radius: var(--radius);
       overflow: hidden;
       box-shadow: var(--shadow-sm);
-      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .card:hover {
-      transform: translateY(-5px);
-      border-color: #cbd5e1;
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-3px);
       box-shadow: var(--shadow-md);
+      outline: none;
     }
 
-.card-image {
+    .card-image {
       width: 100%;
       aspect-ratio: 1 / 1;
       background: linear-gradient(145deg, #f1f5f9 0%, #e2e8f0 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
       position: relative;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.9rem;
     }
 
     .card-image img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
-      transition: transform 0.35s ease;
+      opacity: 0;
+      transition: opacity 1.2s ease, transform 0.35s ease;
+      will-change: opacity;
     }
 
-    .card:hover .card-image img {
-      transform: scale(1.04);
+    .card-image img.is-active {
+      opacity: 1;
     }
 
-    .card-footer {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 1rem 1.15rem;
-      border-top: 1px solid var(--line);
+    .card:hover .card-image img.is-active,
+    .card:focus-visible .card-image img.is-active {
+      transform: scale(1.03);
     }
 
-    .card-name {
-      font-size: 1rem;
-      font-weight: 600;
-      line-height: 1.3;
-      color: var(--ink);
-      padding-top: 0.15rem;
-    }
-
-    .price-col {
+    .card-body {
+      padding: 1.15rem 1.25rem 1.3rem;
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
-      text-align: right;
-      gap: 0.35rem;
-      flex-shrink: 0;
-      margin-left: auto;
+      gap: 0.65rem;
+      flex: 1;
     }
 
-    .price-top {
-      display: inline-flex;
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .price-row {
+      display: flex;
       align-items: center;
-      gap: 0.45rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
-    .orig-price {
-      font-size: 0.85rem;
-      font-weight: 600;
+    .price-now {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--price-text);
+      background: var(--price-bg);
+      border: 1px solid var(--price-border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .price-was {
       color: var(--muted);
       text-decoration: line-through;
-      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 0.92rem;
     }
 
-    .discount-badge {
-      font-size: 0.72rem;
+    .badge {
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--sale-text);
       background: var(--sale-bg);
       border: 1px solid var(--sale-border);
-      padding: 0.16rem 0.48rem;
+      padding: 0.2rem 0.55rem;
       border-radius: 999px;
-      white-space: nowrap;
     }
 
-    .card-price {
-      font-size: 1.08rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--price-text);
-      background: var(--price-bg);
-      padding: 0.35rem 0.72rem;
-      border-radius: 999px;
-      border: 1px solid var(--price-border);
-      white-space: nowrap;
-    }
-
-    .card-shipping {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-size: 0.88rem;
+    .ship-meta {
+      margin-top: auto;
+      font-size: 0.86rem;
+      color: var(--muted);
       font-weight: 600;
-      color: var(--muted);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
     }
 
-    .card-shipping svg {
-      width: 19px;
-      height: 19px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
-
-    .ship-cost {
-      color: var(--ink);
-      font-weight: 700;
-    }
-
-    /* Footer */
-    .footer {
-      border-top: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--muted);
-      text-align: center;
-      padding: 1.25rem 1.5rem;
-      font-size: 0.9rem;
-      font-weight: 500;
+    @media (max-width: 560px) {
+      .price-was { display: none; }
     }
   </style>
 </head>
 <body>
   <header class="header">
     <div class="header-inner">
-      <div class="header-left">
-        <a href="signin.html" class="icon-btn" aria-label="Account" title="Account">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4"></circle>
-            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
-          </svg>
-        </a>
-        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
-          <svg viewBox="0 0 24 24">
-            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
-            <path d="M9 4V2h6v2"></path>
-            <path d="M8.5 10h7"></path>
-            <path d="M8.5 14h7"></path>
-            <path d="M8.5 18h5"></path>
-          </svg>
-        </a>
-      </div>
-
       <a href="index.html" class="brand">Tandelwerk</a>
-
-      <div class="header-right">
-        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
-          <span class="cart-cost" id="cartCost">$0.00</span>
-          <span class="icon-btn">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 11h14l-1.5 9h-11z"></path>
-              <path d="M8 11l4-7 4 7"></path>
-              <path d="M9 15h6"></path>
-            </svg>
-          </span>
-        </a>
-      </div>
+      <a href="checkout.html" class="cart-pill" id="cartLink">Basket <span id="cartCost">$0.00</span></a>
     </div>
   </header>
 
@@ -378,138 +200,162 @@
     <section class="grid" id="productGrid"></section>
   </main>
 
-  <footer class="footer">
-    This is just a demo site - Purchases cannot be made
-  </footer>
-
   <script>
-  const PRODUCTS = [
-  {
-    id: "sliding-card-wallet",
-    name: "Two-Tone Sliding Card Wallet",
-    price: 9.99,
-    compareAtPrice: 12.99,
-    image: "images/wallet.png",
-    url: "wallet.html"
-  },
-  {
-    id: "portable-phone-holder",
-    name: "Portable Phone Holder",
-    price: 5.99,
-    compareAtPrice: 9.99,
-    image: "images/phone-holder.png",
-    url: "phone-holder.html"
-  }
-];
-
     const FLAT_SHIPPING = 5.82;
 
-    const TRUCK_ICON = `
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="1" y="6" width="13" height="10" rx="1"></rect>
-        <path d="M14 9h4l3 3v4h-7V9z"></path>
-        <circle cx="5.5" cy="18" r="2"></circle>
-        <circle cx="17.5" cy="18" r="2"></circle>
-      </svg>
-    `;
+    const PRODUCTS = [
+      {
+        id: "sliding-card-wallet",
+        name: "Two-Tone Sliding Card Wallet",
+        price: 9.99,
+        compareAtPrice: 12.99,
+        image: "images/wallet.png",
+        images: ["images/wallet.png", "images/wallet2.png", "images/wallet3.png"],
+        url: "wallet.html"
+      },
+      {
+        id: "portable-phone-holder",
+        name: "Portable Phone Holder",
+        price: 5.99,
+        compareAtPrice: 9.99,
+        image: "images/phone-holder.png",
+        images: ["images/phone-holder.png"],
+        url: "phone-holder.html"
+      }
+    ];
 
-    // Delivery time estimate from Rialto, CA using 3-digit ZIP prefix (with state fallback)
     function estimateDeliveryWindow(user) {
       if (!user) return "3–5 days";
-
       const zipDigits = String(user.zip || "").replace(/\D/g, "");
       const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
       const st = String(user.state || "").trim().toUpperCase();
-
       if (!isNaN(zip3)) {
-        if (zip3 >= 923 && zip3 <= 925) return "1–2 days"; // Inland Empire local
-        if (zip3 >= 900 && zip3 <= 935) return "2–3 days"; // SoCal
-        if (zip3 >= 936 && zip3 <= 961) return "3–4 days"; // Central / NorCal
-        if (zip3 >= 800 && zip3 <= 999) return "3–5 days"; // West / Mountain / Pacific
-        if (zip3 >= 400 && zip3 <= 799) return "4–6 days"; // Central / Midwest / South
-        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";   // East Coast
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
       }
-
       if (st === "CA") return "2–4 days";
       const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
       if (west.includes(st)) return "3–5 days";
       return "4–6 days";
     }
 
-    const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
-    document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
-
     const rawUser = localStorage.getItem("tandelwerk_user");
     const currentUser = rawUser ? JSON.parse(rawUser) : null;
-    const cartLink = document.getElementById("cartLink");
-    if (!currentUser) {
-      cartLink.href = "signin.html";
+    if (!currentUser) document.getElementById("cartLink").href = "signin.html";
+
+    const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
+    document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
+    const eta = estimateDeliveryWindow(currentUser);
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      grid.innerHTML = "";
+
+      PRODUCTS.forEach((item) => {
+        const gallery = Array.isArray(item.images) && item.images.length
+          ? item.images
+          : [item.image];
+
+        const card = document.createElement("a");
+        card.className = "card";
+        card.href = item.url || `product.html?id=${encodeURIComponent(item.id)}`;
+
+        const media = document.createElement("div");
+        media.className = "card-image";
+
+        const slides = gallery.map((src, idx) => {
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = idx === 0 ? item.name : `${item.name} view ${idx + 1}`;
+          img.loading = idx === 0 ? "eager" : "lazy";
+          if (idx === 0) img.classList.add("is-active");
+          media.appendChild(img);
+          return img;
+        });
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const title = document.createElement("h2");
+        title.className = "card-title";
+        title.textContent = item.name;
+
+        const priceRow = document.createElement("div");
+        priceRow.className = "price-row";
+
+        const now = document.createElement("span");
+        now.className = "price-now";
+        now.textContent = `$${item.price.toFixed(2)}`;
+        priceRow.appendChild(now);
+
+        if (item.compareAtPrice && item.compareAtPrice > item.price) {
+          const was = document.createElement("span");
+          was.className = "price-was";
+          was.textContent = `$${item.compareAtPrice.toFixed(2)}`;
+          priceRow.appendChild(was);
+
+          const pct = Math.round(((item.compareAtPrice - item.price) / item.compareAtPrice) * 100);
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = `${pct}% off`;
+          priceRow.appendChild(badge);
+        }
+
+        const ship = document.createElement("div");
+        ship.className = "ship-meta";
+        ship.textContent = `🚚 Est. ${eta} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
+
+        body.append(title, priceRow, ship);
+        card.append(media, body);
+
+        if (slides.length > 1) {
+          let currentIndex = 0;
+          let startDelayId = null;
+          let cycleIntervalId = null;
+
+          const showSlide = (nextIdx) => {
+            slides[currentIndex].classList.remove("is-active");
+            currentIndex = nextIdx;
+            slides[currentIndex].classList.add("is-active");
+          };
+
+          const stopSlideshow = () => {
+            clearTimeout(startDelayId);
+            clearInterval(cycleIntervalId);
+            startDelayId = null;
+            cycleIntervalId = null;
+            showSlide(0);
+          };
+
+          card.addEventListener("mouseenter", () => {
+            gallery.slice(1).forEach((src) => {
+              const pre = new Image();
+              pre.src = src;
+            });
+            clearTimeout(startDelayId);
+            clearInterval(cycleIntervalId);
+            startDelayId = setTimeout(() => {
+              showSlide(1 % slides.length);
+              cycleIntervalId = setInterval(() => {
+                showSlide((currentIndex + 1) % slides.length);
+              }, 2600);
+            }, 1600);
+          });
+
+          card.addEventListener("mouseleave", stopSlideshow);
+          card.addEventListener("focusin", () => card.dispatchEvent(new Event("mouseenter")));
+          card.addEventListener("focusout", stopSlideshow);
+        }
+
+        grid.appendChild(card);
+      });
     }
 
-    const eta = estimateDeliveryWindow(currentUser);
-    const grid = document.getElementById("productGrid");
-
-    PRODUCTS.forEach((item) => {
-      const card = document.createElement("a");
-      card.className = "card";
-      card.href = item.url;
-
-      const imgWrap = document.createElement("div");
-      imgWrap.className = "card-image";
-
-      const img = document.createElement("img");
-      img.src = item.image;
-      img.alt = item.name;
-      img.onerror = () => {
-        img.remove();
-        imgWrap.textContent = "Image coming soon";
-      };
-      imgWrap.appendChild(img);
-
-      const footer = document.createElement("div");
-      footer.className = "card-footer";
-
-      const name = document.createElement("div");
-      name.className = "card-name";
-      name.textContent = item.name;
-
-      const priceCol = document.createElement("div");
-      priceCol.className = "price-col";
-
-      const priceTop = document.createElement("div");
-      priceTop.className = "price-top";
-
-      const price = document.createElement("div");
-      price.className = "card-price";
-      price.textContent = `$${Number(item.price).toFixed(2)}`;
-
-      priceTop.appendChild(price);
-
-      if (item.compareAtPrice && item.compareAtPrice > item.price) {
-        const pct = Math.round((1 - item.price / item.compareAtPrice) * 100);
-
-        const orig = document.createElement("span");
-        orig.className = "orig-price";
-        orig.textContent = `$${Number(item.compareAtPrice).toFixed(2)}`;
-
-        const badge = document.createElement("span");
-        badge.className = "discount-badge";
-        badge.textContent = `${pct}% off`;
-
-        priceTop.prepend(orig);
-        priceTop.appendChild(badge);
-      }
-
-      const shipEl = document.createElement("div");
-      shipEl.className = "card-shipping";
-      shipEl.title = `Est. ${eta} • Flat shipping $${FLAT_SHIPPING.toFixed(2)}`;
-      shipEl.innerHTML = `${TRUCK_ICON}<span>${eta}</span><span class="ship-cost">+$${FLAT_SHIPPING.toFixed(2)}</span>`;
-
-      priceCol.append(priceTop, shipEl);
-      footer.append(name, priceCol);
-      card.append(imgWrap, footer);
-      grid.appendChild(card);
-    });
+    renderProducts();
   </script>
 </body>
 </html>
