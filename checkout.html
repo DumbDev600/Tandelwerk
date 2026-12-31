@@ -1,280 +1,769 @@
-const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
-const FLAT_SHIPPING = 5.82;
-const COMPARE_AT_PRICES = {
-  "sliding-card-wallet": 12.99,
-  "portable-phone-holder": 9.99
-};
-
-const rawUser = localStorage.getItem("tandelwerk_user");
-const currentUser = rawUser ? JSON.parse(rawUser) : null;
-if (!currentUser) {
-  window.location.replace("signin.html");
-}
-
-const accountRef = (currentUser && (currentUser.name || currentUser.username))
-  ? String(currentUser.name || currentUser.username).trim()
-  : "Account";
-
-const messageBox = document.getElementById("messageBox");
-function showMessage(text, type = "error") {
-  messageBox.textContent = text;
-  messageBox.className = `msg ${type}`;
-}
-
-function estimateDeliveryWindow(user) {
-  if (!user) return "3–5 days";
-  const zipDigits = String(user.zip || "").replace(/\D/g, "");
-  const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
-  const st = String(user.state || "").trim().toUpperCase();
-  if (!isNaN(zip3)) {
-    if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
-    if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
-    if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
-    if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
-    if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
-    if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
-  }
-  if (st === "CA") return "2–4 days";
-  const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
-  if (west.includes(st)) return "3–5 days";
-  return "4–6 days";
-}
-
-function getPendingOrder() {
-  try {
-    const raw = localStorage.getItem("tandelwerk_pending_order");
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (!parsed || !parsed.order_id) return null;
-    const status = String(parsed.status || "Pending Zelle").toLowerCase();
-    if (status.includes("approved") || status.includes("paid") || status.includes("reject") || status.includes("cancel")) {
-      return null;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --price-text: #15803d;
+      --price-bg: #dcfce7;
+      --price-border: #bbf7d0;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 30px -10px rgba(15, 23, 42, 0.14);
+      --radius: 16px;
     }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
 
-function getCart() {
-  try {
-    return JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
-  } catch {
-    return [];
-  }
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-function saveCart(cart) {
-  const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
-  localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
-  localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
-  return subtotal;
-}
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
 
-function computeAmountSaved(cart) {
-  const totalQty = cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
-  const itemSavings = cart.reduce((sum, item) => {
-    const qty = Number(item.qty || 0);
-    const price = Number(item.price || 0);
-    const orig = Number(item.compareAtPrice ?? COMPARE_AT_PRICES[item.id] ?? price);
-    return sum + Math.max(0, orig - price) * qty;
-  }, 0);
-  const shippingSavings = totalQty > 1 ? (totalQty - 1) * FLAT_SHIPPING : 0;
-  return itemSavings + shippingSavings;
-}
+    a { color: inherit; text-decoration: none; }
 
-function renderPendingBanner(pendingOrder) {
-  let banner = document.getElementById("pendingLockBanner");
-  if (!pendingOrder) {
-    if (banner) banner.remove();
-    return;
-  }
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 0.9rem 1.25rem;
+    }
 
-  if (!banner) {
-    banner = document.createElement("div");
-    banner.id = "pendingLockBanner";
-    banner.className = "msg error";
-    banner.style.display = "block";
-    messageBox.insertAdjacentElement("afterend", banner);
-  }
+    .header-inner {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
 
-  const encodedId = encodeURIComponent(pendingOrder.order_id);
-  banner.innerHTML = `
-    Order <strong>${pendingOrder.order_id}</strong> is <strong>${pendingOrder.status || "Pending Zelle"}</strong>.
-    Your basket is locked until payment is approved.
-    <a href="payment.html?order_id=${encodedId}" style="text-decoration:underline; margin-left:0.5rem;">Go to Zelle Payment</a>
-    <a href="track.html?order_id=${encodedId}" style="text-decoration:underline; margin-left:0.5rem;">Track Status</a>
-  `;
-}
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.85rem;
+    }
 
-function renderCheckout() {
-  const pendingOrder = getPendingOrder();
-  renderPendingBanner(pendingOrder);
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
 
-  const cart = pendingOrder && Array.isArray(pendingOrder.items) ? pendingOrder.items : getCart();
-  const subtotal = pendingOrder
-    ? Number(pendingOrder.subtotal || 0)
-    : saveCart(cart);
-  const amountSaved = pendingOrder
-    ? Number(pendingOrder.amount_saved || 0)
-    : computeAmountSaved(cart);
-  const shipping = cart.length ? FLAT_SHIPPING : 0;
-  const total = pendingOrder ? Number(pendingOrder.total || subtotal + shipping) : subtotal + shipping;
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
 
-  document.getElementById("cartCost").textContent = `$${subtotal.toFixed(2)}`;
-  document.getElementById("subtotalVal").textContent = `$${subtotal.toFixed(2)}`;
-  document.getElementById("savedVal").textContent = `$${amountSaved.toFixed(2)}`;
-  document.getElementById("shippingVal").textContent = `$${shipping.toFixed(2)}`;
-  document.getElementById("totalVal").textContent = `$${total.toFixed(2)}`;
+    .icon-btn:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
 
-  if (currentUser) {
-    const addrLine = [
-      currentUser.name || currentUser.username,
-      currentUser.street,
-      `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
-    ].filter(Boolean).join("<br>");
-    document.getElementById("shippingAddress").innerHTML = addrLine;
-    document.getElementById("shippingEta").textContent =
-      `Est. delivery: ${estimateDeliveryWindow(currentUser)}`;
-  }
+    .icon-btn svg {
+      width: 32px;
+      height: 32px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
 
-  const itemsEl = document.getElementById("cartItems");
-  const submitBtn = document.getElementById("submitOrderBtn");
-  const confirmCheck = document.getElementById("confirmDetails");
+    .brand {
+      font-size: 2.3rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1;
+    }
 
-  if (!cart.length) {
-    itemsEl.innerHTML = `<div class="empty-state">Your basket is empty.<br><a href="index.html">Browse products</a></div>`;
-    submitBtn.disabled = true;
-    return;
-  }
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.3rem 0.3rem 0.3rem 1.15rem;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.18s ease;
+    }
 
-  itemsEl.innerHTML = "";
+    .cart-pill:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
+      transform: translateY(-1px);
+    }
 
-  cart.forEach((item, idx) => {
-    const row = document.createElement("div");
-    row.className = "item-row";
+    .cart-cost {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--price-text);
+    }
 
-    const colorText = item.colors
-      ? `Body: ${item.colors.body || "—"} • Sides: ${item.colors.sides || "—"}`
-      : "";
+    .cart-pill .icon-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: none;
+      background: var(--ink);
+      color: #ffffff;
+      box-shadow: none;
+    }
 
-    row.innerHTML = `
+    .cart-pill .icon-btn svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .cart-pill:hover .icon-btn {
+      background: var(--price-text);
+    }
+
+    @media (max-width: 860px) {
+      .brand { font-size: 1.75rem; }
+    }
+
+    @media (max-width: 560px) {
+      .header { padding: 0.75rem 0.9rem; }
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .brand { font-size: 1.35rem; }
+      .icon-btn { width: 48px; height: 48px; border-radius: 12px; }
+      .icon-btn svg { width: 24px; height: 24px; }
+      .cart-cost { display: none; }
+      .cart-pill { padding: 0; border: none; background: transparent; box-shadow: none; }
+      .cart-pill .icon-btn { width: 48px; height: 48px; }
+      .cart-pill .icon-btn svg { width: 24px; height: 24px; }
+    }
+
+    /* Main */
+    .main {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      flex: 1;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.25rem;
+    }
+
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .checkout-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel + .panel { margin-top: 1.25rem; }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.85rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .item-row:first-child { border-top: none; padding-top: 0; }
+
+    .item-name { font-weight: 700; }
+    .item-meta { font-size: 0.86rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .item-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .remove-btn {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 0.25rem;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.65rem;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .summary-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .summary-line.saved strong { color: var(--price-text); }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--line);
+      padding-top: 0.85rem;
+      margin-top: 0.65rem;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .summary-total span:last-child { color: var(--price-text); font-variant-numeric: tabular-nums; }
+
+    .zelle-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .check-row {
+      display: flex;
+      gap: 0.55rem;
+      align-items: flex-start;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      line-height: 1.4;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 0.88rem 1rem;
+      border-radius: 12px;
+      border: none;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) { background: var(--price-text); }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .msg {
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .msg.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .msg.success {
+      display: block;
+      background: var(--price-bg);
+      color: var(--price-text);
+      border: 1px solid var(--price-border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-state a {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.7rem 1.15rem;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .footer {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      text-align: center;
+      padding: 1.25rem 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-cost" id="cartCost">$0.00</span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <h1 class="page-title">Checkout</h1>
+    <div id="messageBox" class="msg"></div>
+
+    <div class="checkout-grid" id="checkoutGrid">
       <div>
-        <div class="item-name">${item.name}</div>
-        <div class="item-meta">$${Number(item.price).toFixed(2)} each${colorText ? ` • ${colorText}` : ""}</div>
+        <section class="panel">
+          <h2 class="panel-title">Your Basket</h2>
+          <div id="cartItems"></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Shipping Details</h2>
+          <div id="shippingAddress" class="item-meta" style="font-size:0.95rem; color:var(--ink);"></div>
+          <div id="shippingEta" class="item-meta" style="margin-top:0.45rem;"></div>
+        </section>
       </div>
-      <div class="item-controls">
-        <button type="button" class="mini-btn" data-act="dec" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>−</button>
-        <strong>${item.qty}</strong>
-        <button type="button" class="mini-btn" data-act="inc" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>+</button>
-        <button type="button" class="remove-btn" data-act="del" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>Remove</button>
-      </div>
-    `;
-    itemsEl.appendChild(row);
-  });
 
-  if (pendingOrder) {
-    confirmCheck.checked = true;
-    confirmCheck.disabled = true;
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Go to Zelle Payment";
-    return;
-  }
+      <section class="panel">
+        <h2 class="panel-title">Order Summary</h2>
 
-  confirmCheck.disabled = false;
-  submitBtn.disabled = false;
-  submitBtn.textContent = "Continue to Payment";
+        <div class="summary-line"><span>Subtotal</span><strong id="subtotalVal">$0.00</strong></div>
+        <div class="summary-line saved"><span>Amount Saved</span><strong id="savedVal">$0.00</strong></div>
+        <div class="summary-line"><span>Flat Shipping (1 rate for full basket)</span><strong id="shippingVal">$0.00</strong></div>
+        <div class="summary-total"><span>Total</span><span id="totalVal">$0.00</span></div>
 
-  itemsEl.querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.idx);
-      const act = btn.dataset.act;
-      const nextCart = getCart();
-      if (!nextCart[idx]) return;
-      if (act === "inc") nextCart[idx].qty += 1;
-      if (act === "dec") nextCart[idx].qty = Math.max(1, nextCart[idx].qty - 1);
-      if (act === "del") nextCart.splice(idx, 1);
-      saveCart(nextCart);
-      renderCheckout();
-    });
-  });
-}
+        <div class="zelle-box" style="margin-top:1rem;">
+          Follow the Zelle payment instructions on the next page after continuing.
+        </div>
 
-document.getElementById("orderForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
+        <form id="orderForm">
+          <label class="check-row">
+            <input type="checkbox" id="confirmDetails" required />
+            <span>My shipping address and basket items are correct.</span>
+          </label>
 
-  const existingPending = getPendingOrder();
-  if (existingPending) {
-    window.location.href = `payment.html?order_id=${encodeURIComponent(existingPending.order_id)}`;
-    return;
-  }
+          <button type="submit" class="submit-btn" id="submitOrderBtn">Continue to Payment</button>
+        </form>
+      </section>
+    </div>
+  </main>
 
-  const cart = getCart();
-  if (!cart.length || !currentUser) return;
+  <footer class="footer">
+    This is just a demo site - Purchases cannot be made
+  </footer>
 
-  const btn = document.getElementById("submitOrderBtn");
-  btn.disabled = true;
-  btn.textContent = "Creating order...";
-
-  const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
-  const amountSaved = computeAmountSaved(cart);
-  const total = subtotal + FLAT_SHIPPING;
-  const shippingAddress = [
-    currentUser.name || currentUser.username,
-    currentUser.street,
-    `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
-  ].filter(Boolean).join(", ");
-
-  const payload = {
-    action: "create_order",
-    username: currentUser.username,
-    items: cart,
-    subtotal: Number(subtotal.toFixed(2)),
-    shipping: FLAT_SHIPPING,
-    total: Number(total.toFixed(2)),
-    zelle_ref: accountRef,
-    shipping_address: shippingAddress
-  };
-
-  try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      showMessage(data.error || "Could not create order.", "error");
-      btn.disabled = false;
-      btn.textContent = "Continue to Payment";
-      return;
-    }
-
-    const orderRecord = {
-      order_id: data.order_id,
-      status: data.status || "Pending Zelle",
-      username: currentUser.username,
-      zelle_ref: accountRef,
-      items: cart,
-      subtotal: Number(subtotal.toFixed(2)),
-      amount_saved: Number(amountSaved.toFixed(2)),
-      shipping: FLAT_SHIPPING,
-      total: Number(total.toFixed(2)),
-      shipping_address: shippingAddress
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    const FLAT_SHIPPING = 5.82;
+    const COMPARE_AT_PRICES = {
+      "sliding-card-wallet": 12.99,
+      "portable-phone-holder": 9.99
     };
 
-    localStorage.setItem("tandelwerk_pending_order", JSON.stringify(orderRecord));
-    localStorage.setItem("tandelwerk_pending_payment", JSON.stringify(orderRecord));
-    localStorage.setItem("tandelwerk_last_order", JSON.stringify({
-      order_id: data.order_id,
-      status: orderRecord.status,
-      total: total.toFixed(2)
-    }));
-    window.location.href = `payment.html?order_id=${encodeURIComponent(data.order_id)}`;
-  } catch (err) {
-    showMessage(err.message || "Network error submitting order.", "error");
-    btn.disabled = false;
-    btn.textContent = "Continue to Payment";
-  }
-});
+    const rawUser = localStorage.getItem("tandelwerk_user");
+    const currentUser = rawUser ? JSON.parse(rawUser) : null;
+    if (!currentUser) {
+      window.location.replace("signin.html");
+    }
 
-renderCheckout();
+    const accountRef = (currentUser && (currentUser.name || currentUser.username))
+      ? String(currentUser.name || currentUser.username).trim()
+      : "Account";
+
+    const messageBox = document.getElementById("messageBox");
+    function showMessage(text, type = "error") {
+      messageBox.textContent = text;
+      messageBox.className = `msg ${type}`;
+    }
+
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
+      }
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
+    function getPendingOrder() {
+      try {
+        const raw = localStorage.getItem("tandelwerk_pending_order");
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || !parsed.order_id) return null;
+        const status = String(parsed.status || "Pending Zelle").toLowerCase();
+        if (status.includes("approved") || status.includes("paid") || status.includes("reject") || status.includes("cancel")) {
+          return null;
+        }
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function getCart() {
+      try {
+        return JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCart(cart) {
+      const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
+      localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
+      localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
+      return subtotal;
+    }
+
+    function computeAmountSaved(cart) {
+      const totalQty = cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      const itemSavings = cart.reduce((sum, item) => {
+        const qty = Number(item.qty || 0);
+        const price = Number(item.price || 0);
+        const orig = Number(item.compareAtPrice ?? COMPARE_AT_PRICES[item.id] ?? price);
+        return sum + Math.max(0, orig - price) * qty;
+      }, 0);
+      const shippingSavings = totalQty > 1 ? (totalQty - 1) * FLAT_SHIPPING : 0;
+      return itemSavings + shippingSavings;
+    }
+
+    function renderPendingBanner(pendingOrder) {
+      let banner = document.getElementById("pendingLockBanner");
+      if (!pendingOrder) {
+        if (banner) banner.remove();
+        return;
+      }
+
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "pendingLockBanner";
+        banner.className = "msg error";
+        banner.style.display = "block";
+        messageBox.insertAdjacentElement("afterend", banner);
+      }
+
+      const encodedId = encodeURIComponent(pendingOrder.order_id);
+      banner.innerHTML = `
+        Order <strong>${pendingOrder.order_id}</strong> is <strong>${pendingOrder.status || "Pending Zelle"}</strong>.
+        Your basket is locked until payment is approved.
+        <a href="payment.html?order_id=${encodedId}" style="text-decoration:underline; margin-left:0.5rem;">Go to Zelle Payment</a>
+        <a href="track.html?order_id=${encodedId}" style="text-decoration:underline; margin-left:0.5rem;">Track Status</a>
+      `;
+    }
+
+    function renderCheckout() {
+      const pendingOrder = getPendingOrder();
+      renderPendingBanner(pendingOrder);
+
+      const cart = pendingOrder && Array.isArray(pendingOrder.items) ? pendingOrder.items : getCart();
+      const subtotal = pendingOrder
+        ? Number(pendingOrder.subtotal || 0)
+        : saveCart(cart);
+      const amountSaved = pendingOrder
+        ? Number(pendingOrder.amount_saved || 0)
+        : computeAmountSaved(cart);
+      const shipping = cart.length ? FLAT_SHIPPING : 0;
+      const total = pendingOrder ? Number(pendingOrder.total || subtotal + shipping) : subtotal + shipping;
+
+      document.getElementById("cartCost").textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById("subtotalVal").textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById("savedVal").textContent = `$${amountSaved.toFixed(2)}`;
+      document.getElementById("shippingVal").textContent = `$${shipping.toFixed(2)}`;
+      document.getElementById("totalVal").textContent = `$${total.toFixed(2)}`;
+
+      if (currentUser) {
+        const addrLine = [
+          currentUser.name || currentUser.username,
+          currentUser.street,
+          `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
+        ].filter(Boolean).join("<br>");
+        document.getElementById("shippingAddress").innerHTML = addrLine;
+        document.getElementById("shippingEta").textContent =
+          `Est. delivery: ${estimateDeliveryWindow(currentUser)}`;
+      }
+
+      const itemsEl = document.getElementById("cartItems");
+      const submitBtn = document.getElementById("submitOrderBtn");
+      const confirmCheck = document.getElementById("confirmDetails");
+
+      if (!cart.length) {
+        itemsEl.innerHTML = `<div class="empty-state">Your basket is empty.<br><a href="index.html">Browse products</a></div>`;
+        submitBtn.disabled = true;
+        return;
+      }
+
+      itemsEl.innerHTML = "";
+
+      cart.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const colorText = item.colors
+          ? `Body: ${item.colors.body || "—"} • Sides: ${item.colors.sides || "—"}`
+          : "";
+
+        row.innerHTML = `
+          <div>
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">$${Number(item.price).toFixed(2)} each${colorText ? ` • ${colorText}` : ""}</div>
+          </div>
+          <div class="item-controls">
+            <button type="button" class="mini-btn" data-act="dec" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>−</button>
+            <strong>${item.qty}</strong>
+            <button type="button" class="mini-btn" data-act="inc" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>+</button>
+            <button type="button" class="remove-btn" data-act="del" data-idx="${idx}" ${pendingOrder ? "disabled" : ""}>Remove</button>
+          </div>
+        `;
+        itemsEl.appendChild(row);
+      });
+
+      if (pendingOrder) {
+        confirmCheck.checked = true;
+        confirmCheck.disabled = true;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Go to Zelle Payment";
+        return;
+      }
+
+      confirmCheck.disabled = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Continue to Payment";
+
+      itemsEl.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.idx);
+          const act = btn.dataset.act;
+          const nextCart = getCart();
+          if (!nextCart[idx]) return;
+          if (act === "inc") nextCart[idx].qty += 1;
+          if (act === "dec") nextCart[idx].qty = Math.max(1, nextCart[idx].qty - 1);
+          if (act === "del") nextCart.splice(idx, 1);
+          saveCart(nextCart);
+          renderCheckout();
+        });
+      });
+    }
+
+    async function syncPendingOrderStatus() {
+      const pending = getPendingOrder();
+      if (!pending) return;
+
+      try {
+        const res = await fetch(
+          `${APPS_SCRIPT_URL}?action=track&order_id=${encodeURIComponent(pending.order_id)}`
+        );
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (!data.ok || !data.order) return;
+
+        const status = String(data.order.status || "Pending Zelle");
+        const lower = status.toLowerCase();
+
+        if (lower.includes("approved") || lower.includes("paid")) {
+          localStorage.removeItem("tandelwerk_pending_order");
+          localStorage.removeItem("tandelwerk_pending_payment");
+          localStorage.setItem("tandelwerk_cart", "[]");
+          localStorage.setItem("tandelwerk_cart_total", "0.00");
+          renderCheckout();
+          showMessage(`Order ${pending.order_id} was approved! Your basket has been cleared.`, "success");
+        } else if (lower.includes("reject") || lower.includes("cancel")) {
+          localStorage.removeItem("tandelwerk_pending_order");
+          localStorage.removeItem("tandelwerk_pending_payment");
+          renderCheckout();
+          showMessage(`Order ${pending.order_id} was ${status.toLowerCase()}. Your basket is unlocked.`, "error");
+        }
+      } catch {
+        // Keep local pending state if offline or temporarily unreachable
+      }
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const existingPending = getPendingOrder();
+      if (existingPending) {
+        window.location.href = `payment.html?order_id=${encodeURIComponent(existingPending.order_id)}`;
+        return;
+      }
+
+      const cart = getCart();
+      if (!cart.length || !currentUser) return;
+
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Creating order...";
+
+      const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0);
+      const amountSaved = computeAmountSaved(cart);
+      const total = subtotal + FLAT_SHIPPING;
+      const shippingAddress = [
+        currentUser.name || currentUser.username,
+        currentUser.street,
+        `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
+      ].filter(Boolean).join(", ");
+
+      const payload = {
+        action: "create_order",
+        username: currentUser.username,
+        items: cart,
+        subtotal: Number(subtotal.toFixed(2)),
+        shipping: FLAT_SHIPPING,
+        total: Number(total.toFixed(2)),
+        zelle_ref: accountRef,
+        shipping_address: shippingAddress
+      };
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (!data.ok) {
+          showMessage(data.error || "Could not create order.", "error");
+          btn.disabled = false;
+          btn.textContent = "Continue to Payment";
+          return;
+        }
+
+        const orderRecord = {
+          order_id: data.order_id,
+          status: data.status || "Pending Zelle",
+          username: currentUser.username,
+          zelle_ref: accountRef,
+          items: cart,
+          subtotal: Number(subtotal.toFixed(2)),
+          amount_saved: Number(amountSaved.toFixed(2)),
+          shipping: FLAT_SHIPPING,
+          total: Number(total.toFixed(2)),
+          shipping_address: shippingAddress
+        };
+
+        localStorage.setItem("tandelwerk_pending_order", JSON.stringify(orderRecord));
+        localStorage.setItem("tandelwerk_pending_payment", JSON.stringify(orderRecord));
+        localStorage.setItem("tandelwerk_last_order", JSON.stringify({
+          order_id: data.order_id,
+          status: orderRecord.status,
+          total: total.toFixed(2)
+        }));
+        window.location.href = `payment.html?order_id=${encodeURIComponent(data.order_id)}`;
+      } catch (err) {
+        showMessage(err.message || "Network error submitting order.", "error");
+        btn.disabled = false;
+        btn.textContent = "Continue to Payment";
+      }
+    });
+
+    renderCheckout();
+    syncPendingOrderStatus();
+  </script>
+</body>
+</html>
