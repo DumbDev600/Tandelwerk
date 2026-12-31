@@ -316,6 +316,11 @@
   </footer>
 
   <script>
+    const cartLink = document.querySelector(".cart-pill");
+const currentUser = localStorage.getItem("tandelwerk_user");
+if (!currentUser) {
+  cartLink.href = "signin.html";
+}
     const PRODUCTS = [
       {
         id: "sliding-card-wallet",
