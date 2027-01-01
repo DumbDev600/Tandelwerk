@@ -426,14 +426,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0.35rem 0.7rem;
+      min-width: 52px;
+      padding: 0.55rem 1.05rem;
       border-radius: 999px;
       background: var(--price-text);
       color: #ffffff;
-      font-size: 0.85rem;
+      font-size: 1.15rem;
       font-weight: 800;
+      letter-spacing: -0.01em;
       white-space: nowrap;
-      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.35);
       transform: translate(-50%, -50%);
     }
 
@@ -774,7 +776,7 @@ function triggerAddAnimation(addedQty) {
       }
 
       const anim = flyer.animate(frames, {
-        duration: 9500,
+        duration: 950,
         easing: "ease-in-out",
         fill: "forwards"
       });
