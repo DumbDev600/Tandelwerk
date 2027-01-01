@@ -432,9 +432,11 @@
               const name = escapeHtml(item.name || item.id || "Item");
               const qty = Number(item.qty || 1);
               const price = Number(item.price || 0);
-              const colorText = item.colors
-                ? `Body: ${escapeHtml(item.colors.body || "—")} • Sides: ${escapeHtml(item.colors.sides || "—")}`
-                : "";
+              const colors = item.colors
+          ? ` • Body: ${item.colors.body || "—"}, Sides: ${item.colors.sides || "—"}`
+          : item.color
+            ? ` • Color: ${item.color}`
+            : "";
               return `
                 <div class="item-line">
                   <div>
