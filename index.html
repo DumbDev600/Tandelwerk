@@ -121,8 +121,26 @@
       box-shadow: 3px 3px 0 var(--rule);
     }
 
-    .cart-cost {
+    .cart-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
       padding: 0 0.85rem;
+      line-height: 1.1;
+      gap: 0.12rem;
+    }
+
+    .cart-count {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cart-cost {
       font-size: 1.05rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
@@ -408,7 +426,7 @@
       .header-left { gap: 0.4rem; }
       .icon-btn { width: 38px; height: 38px; }
       .icon-btn svg { width: 18px; height: 18px; }
-      .cart-cost { display: none; }
+      .cart-meta { display: none; }
       .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
       .row { grid-template-columns: 1fr; }
       .row-media { border-right: none; border-bottom: 2px solid var(--rule); }
@@ -454,7 +472,10 @@
 
       <div class="header-right">
         <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
-          <span class="cart-cost" id="cartCost">$0.00</span>
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
           <span class="icon-btn">
             <svg viewBox="0 0 24 24">
               <path d="M5 11h14l-1.5 9h-11z"></path>
@@ -544,6 +565,27 @@
       return "4–6 days";
     }
 
+    function syncCartHeader() {
+      let cart = [];
+      try {
+        cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      } catch {
+        cart = [];
+      }
+
+      const count = cart.reduce((sum, c) => sum + Number(c.qty || 0), 0);
+      const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
+      const computedTotal = cart.reduce(
+        (sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0),
+        0
+      );
+      const total = cart.length ? computedTotal : savedTotal;
+
+      document.getElementById("cartCount").textContent =
+        `${count} ${count === 1 ? "item" : "items"}`;
+      document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
+    }
+
     function addDefaultToBasket(item, btnEl) {
       const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
       let key;
@@ -575,7 +617,7 @@
       const subtotal = cart.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0), 0);
       localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
       localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
-      document.getElementById("cartCost").textContent = `$${subtotal.toFixed(2)}`;
+      syncCartHeader();
 
       btnEl.classList.add("is-added");
       btnEl.textContent = "Added ✓";
@@ -586,8 +628,7 @@
       }, 1200);
     }
 
-    const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
-    document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
+    syncCartHeader();
 
     const rawUser = localStorage.getItem("tandelwerk_user");
     const currentUser = rawUser ? JSON.parse(rawUser) : null;
