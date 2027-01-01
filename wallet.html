@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -148,17 +147,40 @@
       display: block;
     }
 
-    .layer-tint {
+    .layer-tint,
+    .layer-sheen {
       position: absolute;
       inset: 0;
-      mix-blend-mode: multiply;
       -webkit-mask-size: contain;
       mask-size: contain;
       -webkit-mask-repeat: no-repeat;
       mask-repeat: no-repeat;
       -webkit-mask-position: center;
       mask-position: center;
-      transition: background-color 0.2s ease;
+    }
+
+    .layer-tint {
+      mix-blend-mode: multiply;
+      transition: background-color 0.2s ease, background-image 0.2s ease;
+    }
+
+    .layer-sheen {
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .layer-sheen.is-metallic {
+      opacity: 0.72;
+      background-image: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0.78) 38%,
+        rgba(255, 255, 255, 0.12) 48%,
+        rgba(255, 255, 255, 0) 58%,
+        rgba(255, 255, 255, 0.45) 72%,
+        rgba(255, 255, 255, 0) 85%
+      );
     }
 
     .title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
@@ -326,6 +348,11 @@
             id="bodyMask"
             style="background-color: #18181b; -webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"
           ></div>
+          <div
+            class="layer-sheen"
+            id="bodySheen"
+            style="-webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"
+          ></div>
         </div>
 
         <div class="layer-wrap sides">
@@ -333,7 +360,12 @@
           <div
             class="layer-tint"
             id="sidesMask"
-            style="background-color: #eab308; -webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
+            style="-webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
+          ></div>
+          <div
+            class="layer-sheen is-metallic"
+            id="sidesSheen"
+            style="-webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"
           ></div>
         </div>
       </div>
@@ -384,8 +416,18 @@
     const COLORS = [
       { name: "Black", hex: "#18181b" },
       { name: "White", hex: "#f1f5f9" },
-      { name: "Silver", hex: "#9ca3af" },
-      { name: "Gold", hex: "#eab308" },
+      {
+        name: "Silver",
+        hex: "#9ca3af",
+        metallic: true,
+        gradient: "linear-gradient(135deg, #6b7280 0%, #e5e7eb 28%, #9ca3af 50%, #f9fafb 70%, #6b7280 100%)"
+      },
+      {
+        name: "Gold",
+        hex: "#eab308",
+        metallic: true,
+        gradient: "linear-gradient(135deg, #a16207 0%, #fef08a 26%, #d97706 48%, #fde047 72%, #854d0e 100%)"
+      },
       { name: "Red", hex: "#ef4444" },
       { name: "Orange", hex: "#f97316" },
       { name: "Yellow", hex: "#facc15" },
@@ -413,6 +455,22 @@
       return "4–6 days";
     }
 
+    function applyColor(maskId, sheenId, labelId, colorObj) {
+      const maskEl = document.getElementById(maskId);
+      const sheenEl = document.getElementById(sheenId);
+      document.getElementById(labelId).textContent = colorObj.name;
+
+      if (colorObj.gradient) {
+        maskEl.style.backgroundColor = "transparent";
+        maskEl.style.backgroundImage = colorObj.gradient;
+      } else {
+        maskEl.style.backgroundImage = "none";
+        maskEl.style.backgroundColor = colorObj.hex;
+      }
+
+      sheenEl.classList.toggle("is-metallic", Boolean(colorObj.metallic));
+    }
+
     const rawUser = localStorage.getItem("tandelwerk_user");
     const currentUser = rawUser ? JSON.parse(rawUser) : null;
     if (!currentUser) document.getElementById("cartLink").href = "signin.html";
@@ -426,13 +484,20 @@
     let sidesColor = COLORS[3];
     let qty = 1;
 
+    applyColor("bodyMask", "bodySheen", "bodyLabel", bodyColor);
+    applyColor("sidesMask", "sidesSheen", "sidesLabel", sidesColor);
+
     function buildSwatches(containerId, onSelect, initialHex) {
       const wrap = document.getElementById(containerId);
       COLORS.forEach((c) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "swatch" + (c.hex === initialHex ? " active" : "");
-        btn.style.backgroundColor = c.hex;
+        if (c.gradient) {
+          btn.style.backgroundImage = c.gradient;
+        } else {
+          btn.style.backgroundColor = c.hex;
+        }
         btn.title = c.name;
         btn.addEventListener("click", () => {
           wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
@@ -445,14 +510,12 @@
 
     buildSwatches("bodySwatches", (c) => {
       bodyColor = c;
-      document.getElementById("bodyLabel").textContent = c.name;
-      document.getElementById("bodyMask").style.backgroundColor = c.hex;
+      applyColor("bodyMask", "bodySheen", "bodyLabel", c);
     }, bodyColor.hex);
 
     buildSwatches("sidesSwatches", (c) => {
       sidesColor = c;
-      document.getElementById("sidesLabel").textContent = c.name;
-      document.getElementById("sidesMask").style.backgroundColor = c.hex;
+      applyColor("sidesMask", "sidesSheen", "sidesLabel", c);
     }, sidesColor.hex);
 
     const qtyVal = document.getElementById("qtyVal");
