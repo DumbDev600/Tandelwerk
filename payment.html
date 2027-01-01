@@ -311,7 +311,9 @@
       items.forEach((item) => {
         const colors = item.colors
           ? ` • Body: ${item.colors.body || "—"}, Sides: ${item.colors.sides || "—"}`
-          : "";
+          : item.color
+            ? ` • Color: ${item.color}`
+            : "";
         const row = document.createElement("div");
         row.className = "item-row";
         row.innerHTML = `
