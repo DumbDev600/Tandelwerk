@@ -567,7 +567,9 @@
 
         const colorText = item.colors
           ? `Body: ${item.colors.body || "—"} • Sides: ${item.colors.sides || "—"}`
-          : "";
+          : item.color
+            ? `Color: ${item.color}`
+            : "";
 
         row.innerHTML = `
           <div>
