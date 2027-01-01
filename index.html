@@ -54,7 +54,7 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 0.9rem;
+      gap: 0.6rem;
     }
 
     .header-right {
@@ -67,11 +67,17 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
+      gap: 0.45rem;
       height: 44px;
+      padding: 0 0.85rem;
       border: 2px solid var(--rule);
       background: var(--paper);
       color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
       cursor: pointer;
       transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
     }
@@ -83,13 +89,14 @@
     }
 
     .icon-btn svg {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       stroke: currentColor;
       fill: none;
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
     .brand {
@@ -125,6 +132,7 @@
     .cart-pill .icon-btn {
       width: 44px;
       height: 42px;
+      padding: 0;
       border: none;
       border-left: 2px solid var(--rule);
       background: var(--ink);
@@ -294,9 +302,43 @@
       stroke-width: 2;
     }
 
+    .row-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .row-add-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem 1.25rem;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .row-add-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .row-add-btn.is-added {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
     .row-cta {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 0.5rem;
       padding: 0.8rem 1.35rem;
       border: 2px solid var(--rule);
@@ -309,8 +351,8 @@
       transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .row:not(.is-placeholder):hover .row-cta {
-      background: var(--gold);
+    .row-cta:hover {
+      background: var(--paper);
       color: var(--ink);
       transform: translate(-2px, -2px);
       box-shadow: 4px 4px 0 var(--rule);
@@ -350,6 +392,11 @@
       text-transform: uppercase;
     }
 
+    @media (max-width: 960px) {
+      .nav-label { display: none; }
+      .icon-btn { width: 44px; padding: 0; }
+    }
+
     @media (max-width: 780px) {
       .row { grid-template-columns: 200px 1fr; }
       .row-body { padding: 1.25rem 1.35rem; }
@@ -366,7 +413,8 @@
       .row { grid-template-columns: 1fr; }
       .row-media { border-right: none; border-bottom: 2px solid var(--rule); }
       .row-body { padding: 1.25rem; gap: 1rem; }
-      .row-cta { width: 100%; justify-content: center; }
+      .row-actions { width: 100%; }
+      .row-add-btn, .row-cta { flex: 1; }
     }
   </style>
 </head>
@@ -379,6 +427,7 @@
             <circle cx="12" cy="8" r="4"></circle>
             <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
           </svg>
+          <span class="nav-label">Account</span>
         </a>
         <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
           <svg viewBox="0 0 24 24">
@@ -388,6 +437,7 @@
             <path d="M8.5 14h7"></path>
             <path d="M8.5 18h5"></path>
           </svg>
+          <span class="nav-label">Track Order</span>
         </a>
         <a href="orders.html" class="icon-btn" aria-label="Orders" title="Orders">
           <svg viewBox="0 0 24 24">
@@ -396,6 +446,7 @@
             <path d="M9 11h6"></path>
             <path d="M9 15h4"></path>
           </svg>
+          <span class="nav-label">Orders</span>
         </a>
       </div>
 
@@ -421,7 +472,7 @@
   </main>
 
   <footer class="footer">
-    This is just a demo site - Purchases cannot be made
+    This is just a demo site - Purchases should not be made
   </footer>
 
   <script>
@@ -433,7 +484,8 @@
         compareAtPrice: 12.99,
         image: "images/wallet.png",
         images: ["images/wallet.png", "images/wallet2.png", "images/wallet3.png"],
-        url: "wallet.html"
+        url: "wallet.html",
+        defaultColors: { body: "Black", sides: "Gold" }
       },
       {
         id: "portable-phone-holder",
@@ -442,7 +494,8 @@
         compareAtPrice: 9.99,
         image: "images/phone-holder.png",
         images: ["images/phone-holder.png", "images/phone-holder2.png", "images/phone-holder3.png"],
-        url: "phone-holder.html"
+        url: "phone-holder.html",
+        defaultColor: "Black"
       },
       {
         id: "placeholder-03",
@@ -491,6 +544,48 @@
       return "4–6 days";
     }
 
+    function addDefaultToBasket(item, btnEl) {
+      const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      let key;
+      const entry = {
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        qty: 1
+      };
+
+      if (item.defaultColors) {
+        key = `${item.id}|${item.defaultColors.body}|${item.defaultColors.sides}`;
+        entry.colors = { ...item.defaultColors };
+      } else if (item.defaultColor) {
+        key = `${item.id}|${item.defaultColor}`;
+        entry.color = item.defaultColor;
+      } else {
+        key = item.id;
+      }
+      entry.key = key;
+
+      const existing = cart.find((c) => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push(entry);
+      }
+
+      const subtotal = cart.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0), 0);
+      localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
+      localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
+      document.getElementById("cartCost").textContent = `$${subtotal.toFixed(2)}`;
+
+      btnEl.classList.add("is-added");
+      btnEl.textContent = "Added ✓";
+      clearTimeout(btnEl._resetTimer);
+      btnEl._resetTimer = setTimeout(() => {
+        btnEl.classList.remove("is-added");
+        btnEl.textContent = "Add to Basket";
+      }, 1200);
+    }
+
     const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
     document.getElementById("cartCost").textContent = `$${savedTotal.toFixed(2)}`;
 
@@ -531,12 +626,12 @@
         ? item.images
         : [item.image];
 
-      const row = document.createElement("a");
+      const row = document.createElement("article");
       row.className = "row";
-      row.href = item.url;
 
-      const media = document.createElement("div");
+      const media = document.createElement("a");
       media.className = "row-media";
+      media.href = item.url;
 
       let loadedCount = 0;
       const slides = gallery.map((src, idx) => {
@@ -568,7 +663,7 @@
             <span class="row-num">${num}</span>
             ${pct > 0 ? `<span class="row-badge">${pct}% Off</span>` : ""}
           </div>
-          <h2 class="row-name" style="margin-top:0.85rem;">${item.name}</h2>
+          <h2 class="row-name" style="margin-top:0.85rem;"><a href="${item.url}">${item.name}</a></h2>
         </div>
         <div class="row-bottom">
           <div class="price-group">
@@ -578,9 +673,15 @@
             </div>
             <div class="ship-line">${TRUCK_ICON}<span>${eta} • +$${FLAT_SHIPPING.toFixed(2)} flat shipping</span></div>
           </div>
-          <span class="row-cta">Configure →</span>
+          <div class="row-actions">
+            <button type="button" class="row-add-btn">Add to Basket</button>
+            <a href="${item.url}" class="row-cta">Configure →</a>
+          </div>
         </div>
       `;
+
+      const addBtn = body.querySelector(".row-add-btn");
+      addBtn.addEventListener("click", () => addDefaultToBasket(item, addBtn));
 
       row.append(media, body);
 
