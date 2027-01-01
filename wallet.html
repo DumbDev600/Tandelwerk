@@ -419,19 +419,22 @@
       }
     }
 
-    .fly-badge {
+.fly-pill {
       position: fixed;
-      z-index: 60;
+      z-index: 80;
       pointer-events: none;
-      padding: 0.35rem 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.35rem 0.7rem;
       border-radius: 999px;
-      background: var(--price-bg);
-      color: var(--price-text);
-      border: 1px solid var(--price-border);
+      background: var(--price-text);
+      color: #ffffff;
       font-size: 0.85rem;
       font-weight: 800;
-      box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.25);
-      animation: floatAdded 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.35);
+      transform: translate(-50%, -50%);
     }
 
     .status {
@@ -727,30 +730,52 @@
     const cartLink = document.getElementById("cartLink");
     let addResetTimer = null;
 
-    function triggerAddAnimation(addedQty, addedAmount) {
+function triggerAddAnimation(addedQty) {
       clearTimeout(addResetTimer);
       addBtn.classList.remove("is-added");
       cartLink.classList.remove("is-bumping");
       void addBtn.offsetWidth;
-      void cartLink.offsetWidth;
       addBtn.classList.add("is-added");
       addBtn.textContent = "Added ✓";
-      cartLink.classList.add("is-bumping");
 
-      const rect = addBtn.getBoundingClientRect();
-      const badge = document.createElement("div");
-      badge.className = "fly-badge";
-      badge.textContent = `+${addedQty} ($${addedAmount.toFixed(2)})`;
-      badge.style.left = `${rect.left + rect.width / 2}px`;
-      badge.style.top = `${rect.top}px`;
-      document.body.appendChild(badge);
-      badge.addEventListener("animationend", () => badge.remove());
+      const fromRect = addBtn.getBoundingClientRect();
+      const targetEl = cartLink.querySelector(".icon-btn") || cartLink;
+      const toRect = targetEl.getBoundingClientRect();
+
+      const startX = fromRect.left + fromRect.width / 2;
+      const startY = fromRect.top + fromRect.height / 2;
+      const endX = toRect.left + toRect.width / 2;
+      const endY = toRect.top + toRect.height / 2;
+      const midX = (startX + endX) / 2;
+      const midY = Math.min(startY, endY) - 65;
+
+      const flyer = document.createElement("div");
+      flyer.className = "fly-pill";
+      flyer.textContent = `+${addedQty}`;
+      flyer.style.left = "0px";
+      flyer.style.top = "0px";
+      document.body.appendChild(flyer);
+
+      const anim = flyer.animate(
+        [
+          { transform: `translate(${startX}px, ${startY}px) translate(-50%, -50%) scale(1)`, opacity: 1 },
+          { transform: `translate(${midX}px, ${midY}px) translate(-50%, -50%) scale(1.08)`, opacity: 0.96, offset: 0.55 },
+          { transform: `translate(${endX}px, ${endY}px) translate(-50%, -50%) scale(0.45)`, opacity: 0.2 }
+        ],
+        { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+
+      anim.onfinish = () => {
+        flyer.remove();
+        void cartLink.offsetWidth;
+        cartLink.classList.add("is-bumping");
+      };
 
       addResetTimer = setTimeout(() => {
         addBtn.classList.remove("is-added");
         addBtn.textContent = "Add to Basket";
         cartLink.classList.remove("is-bumping");
-      }, 900);
+      }, 1150);
     }
 
     addBtn.addEventListener("click", () => {
