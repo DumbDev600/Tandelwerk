@@ -746,8 +746,10 @@ function triggerAddAnimation(addedQty) {
       const startY = fromRect.top + fromRect.height / 2;
       const endX = toRect.left + toRect.width / 2;
       const endY = toRect.top + toRect.height / 2;
-      const midX = (startX + endX) / 2;
-      const midY = Math.min(startY, endY) - 65;
+
+      // Control point for a gentle curve (not a sharp overshoot)
+      const ctrlX = startX + (endX - startX) * 0.35;
+      const ctrlY = Math.min(startY, endY) - 25;
 
       const flyer = document.createElement("div");
       flyer.className = "fly-pill";
@@ -756,14 +758,26 @@ function triggerAddAnimation(addedQty) {
       flyer.style.top = "0px";
       document.body.appendChild(flyer);
 
-      const anim = flyer.animate(
-        [
-          { transform: `translate(${startX}px, ${startY}px) translate(-50%, -50%) scale(1)`, opacity: 1 },
-          { transform: `translate(${midX}px, ${midY}px) translate(-50%, -50%) scale(1.08)`, opacity: 0.96, offset: 0.55 },
-          { transform: `translate(${endX}px, ${endY}px) translate(-50%, -50%) scale(0.45)`, opacity: 0.2 }
-        ],
-        { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
-      );
+      // Build smooth curve keyframes
+      const frames = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
+        const y = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY;
+        const scale = 1 - t * 0.45;
+        const opacity = t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15;
+        frames.push({
+          transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
+          opacity
+        });
+      }
+
+      const anim = flyer.animate(frames, {
+        duration: 950,
+        easing: "ease-in-out",
+        fill: "forwards"
+      });
 
       anim.onfinish = () => {
         flyer.remove();
@@ -775,7 +789,7 @@ function triggerAddAnimation(addedQty) {
         addBtn.classList.remove("is-added");
         addBtn.textContent = "Add to Basket";
         cartLink.classList.remove("is-bumping");
-      }, 1150);
+      }, 1400);
     }
 
     addBtn.addEventListener("click", () => {
