@@ -122,19 +122,18 @@
     }
 
     .cart-meta {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: center;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
       padding: 0 0.85rem;
-      line-height: 1.1;
-      gap: 0.12rem;
+      line-height: 1;
+      white-space: nowrap;
     }
 
     .cart-count {
-      font-size: 0.7rem;
+      font-size: 0.76rem;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -473,8 +472,8 @@
       <div class="header-right">
         <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
           <span class="cart-meta">
-            <span class="cart-count" id="cartCount">0 items</span>
             <span class="cart-cost" id="cartCost">$0.00</span>
+            <span class="cart-count" id="cartCount">0 items</span>
           </span>
           <span class="icon-btn">
             <svg viewBox="0 0 24 24">
