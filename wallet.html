@@ -219,31 +219,21 @@
 
     .product-layout {
       display: grid;
-      grid-template-columns: 1.1fr 1fr 0.72fr;
+      grid-template-columns: 1.08fr 1fr;
       background: var(--paper);
       border: 2px solid var(--rule);
       align-items: stretch;
     }
 
-    @media (max-width: 980px) {
-      .product-layout { grid-template-columns: 1.05fr 1fr; }
-      .features-panel {
-        grid-column: 1 / -1;
-        border-left: none;
-        border-top: 2px solid var(--rule);
-        padding: 1.5rem;
-      }
-    }
-
-    @media (max-width: 760px) {
+    @media (max-width: 860px) {
       .product-layout { grid-template-columns: 1fr; }
-      .stage-col { border-right: none; border-bottom: 2px solid var(--rule); }
-      .config-col { border-right: none; }
+      .left-col { border-right: none; border-bottom: 2px solid var(--rule); }
     }
 
-    .stage-col {
+    .left-col {
       border-right: 2px solid var(--rule);
-      background: #dfd7cb;
+      display: flex;
+      flex-direction: column;
     }
 
     .stage {
@@ -251,6 +241,7 @@
       width: 100%;
       aspect-ratio: 1 / 1;
       background: radial-gradient(circle at 50% 45%, #f5f0e8 0%, #dfd7cb 100%);
+      border-bottom: 2px solid var(--rule);
       overflow: hidden;
     }
 
@@ -319,16 +310,61 @@
       );
     }
 
+    /* Features directly under photo in a 2-column ledger grid */
+    .features-panel {
+      padding: 1.35rem 1.5rem 1.5rem;
+      background: var(--bg);
+      flex: 1;
+    }
+
+    .features-title {
+      font-size: 0.92rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .features-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem 1.5rem;
+    }
+
+    .features-list li {
+      position: relative;
+      padding-left: 0.95rem;
+      font-size: 0.94rem;
+      color: var(--ink);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .features-list li::before {
+      content: "-";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    @media (max-width: 500px) {
+      .features-list { grid-template-columns: 1fr; }
+    }
+
     .config-col {
-      padding: 1.75rem;
-      border-right: 2px solid var(--rule);
+      padding: 2rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
 
     .title {
-      font-size: 1.85rem;
+      font-size: 1.95rem;
       font-weight: 900;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -490,48 +526,6 @@
       min-height: 1.25rem;
     }
 
-    /* Side Features Panel */
-    .features-panel {
-      padding: 1.75rem 1.5rem;
-      background: var(--bg);
-    }
-
-    .features-title {
-      font-size: 0.92rem;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid var(--rule);
-    }
-
-    .features-list {
-      list-style: none;
-      display: grid;
-      gap: 0.7rem;
-    }
-
-    .features-list li {
-      position: relative;
-      padding-left: 1.15rem;
-      font-size: 0.94rem;
-      color: var(--muted);
-      font-weight: 700;
-      line-height: 1.4;
-    }
-
-    .features-list li::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0.48em;
-      width: 7px;
-      height: 7px;
-      background: var(--gold);
-      border: 1.5px solid var(--rule);
-    }
-
     /* Footer */
     .footer {
       border-top: 2px solid var(--rule);
@@ -601,7 +595,7 @@
   <main class="main">
     <a href="index.html" class="back-link">← Back to shop</a>
     <section class="product-layout">
-      <div class="stage-col">
+      <div class="left-col">
         <div class="stage">
           <img class="stage-bg" src="images/wallet-bg.png" alt="" aria-hidden="true" />
 
@@ -633,6 +627,17 @@
             ></div>
           </div>
         </div>
+
+        <aside class="features-panel">
+          <h2 class="features-title">Features</h2>
+          <ul class="features-list">
+            <li>Sleek design</li>
+            <li>Multicoloured</li>
+            <li>Durable Material</li>
+            <li>Useful</li>
+            <!-- Add more <li> items here -->
+          </ul>
+        </aside>
       </div>
 
       <div class="config-col">
@@ -667,17 +672,6 @@
           <div class="status" id="statusMsg"></div>
         </div>
       </div>
-
-      <aside class="features-panel">
-        <h2 class="features-title">Features</h2>
-        <ul class="features-list">
-          <li>Sleek design</li>
-          <li>Multicoloured</li>
-          <li>Durable Material</li>
-          <li>Useful</li>
-          <!-- Add more <li> items here -->
-        </ul>
-      </aside>
     </section>
   </main>
 
