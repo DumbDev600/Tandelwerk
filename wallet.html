@@ -539,7 +539,7 @@
   <header class="header">
     <div class="header-inner">
       <div class="header-left">
-        <a href="signin.html" class="icon-btn" aria-label="Account" title="Account">
+        <a href="signin.html" class="icon-btn" id="accountLink" aria-label="Account" title="Account">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="8" r="4"></circle>
             <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
@@ -556,7 +556,7 @@
           </svg>
           <span class="nav-label">Track Order</span>
         </a>
-        <a href="orders.html" class="icon-btn" aria-label="Orders" title="Orders">
+        <a href="orders.html" class="icon-btn" id="ordersLink" aria-label="Orders" title="Orders">
           <svg viewBox="0 0 24 24">
             <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
             <path d="M9 7h6"></path>
@@ -630,7 +630,6 @@
             <li>Multicoloured</li>
             <li>Durable Material</li>
             <li>Useful</li>
-            <!-- Add more <li> items here -->
           </ul>
         </aside>
       </div>
@@ -696,6 +695,29 @@
       { name: "Purple", hex: "#9333ea" }
     ];
 
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem("tandelwerk_user");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function applyAuthLinks(user) {
+      const ordersLink = document.getElementById("ordersLink");
+      const cartLink = document.getElementById("cartLink");
+      const accountLink = document.getElementById("accountLink");
+      if (accountLink) accountLink.href = "signin.html";
+      if (!user) {
+        if (ordersLink) ordersLink.href = "signin.html";
+        if (cartLink) cartLink.href = "signin.html";
+      } else {
+        if (ordersLink) ordersLink.href = "orders.html";
+        if (cartLink) cartLink.href = "checkout.html";
+      }
+    }
+
     function estimateDeliveryWindow(user) {
       if (!user) return "3–5 days";
       const zipDigits = String(user.zip || "").replace(/\D/g, "");
@@ -752,10 +774,8 @@
       document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
     }
 
-    const rawUser = localStorage.getItem("tandelwerk_user");
-    const currentUser = rawUser ? JSON.parse(rawUser) : null;
-    if (!currentUser) document.getElementById("cartLink").href = "signin.html";
-
+    const currentUser = getCurrentUser();
+    applyAuthLinks(currentUser);
     syncCartHeader();
     document.getElementById("shipMeta").textContent =
       `🚚 Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
@@ -873,6 +893,11 @@
     }
 
     addBtn.addEventListener("click", () => {
+      if (!getCurrentUser()) {
+        window.location.href = "signin.html";
+        return;
+      }
+
       const addedQty = qty;
       const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
       const key = `${ITEM.id}|${bodyColor.name}|${sidesColor.name}`;
