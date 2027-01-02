@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pending Zelle Payments — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #ebe5dc;
+      --paper: #f5f0e8;
+      --ink: #12100e;
+      --muted: #5c5349;
+      --rule: #12100e;
+      --rule-soft: rgba(18, 16, 14, 0.18);
+      --gold: #c99a2e;
+      --gold-ink: #12100e;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(235, 229, 220, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .header-right { justify-content: flex-end; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 44px;
+      padding: 0 0.85rem;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+      transform: translate(-1px, -1px);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+    }
+
+    .cart-meta {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      padding: 0 0.9rem;
+      white-space: nowrap;
+    }
+
+    .cart-count {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cart-cost {
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ok);
+    }
+
+    .cart-pill .icon-btn {
+      width: 44px;
+      height: 42px;
+      padding: 0;
+      border: none;
+      border-left: 2px solid var(--rule);
+      background: var(--ink);
+      color: var(--gold);
+    }
+
+    .main {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3.5rem;
+      flex: 1;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .page-title {
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 2px solid var(--rule);
+      padding: 1.4rem 1.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding-bottom: 0.55rem;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-top: 1px solid var(--rule-soft);
+    }
+
+    .order-row:first-child { border-top: none; padding-top: 0; }
+    .order-id { font-weight: 900; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .order-meta { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-top: 0.2rem; }
+
+    .total-box {
+      margin-top: 1rem;
+      border-top: 2px solid var(--rule);
+      padding-top: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 1.25rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .total-box span:last-child { color: var(--ok); font-variant-numeric: tabular-nums; }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.9rem;
+    }
+
+    .qr-img {
+      width: 220px;
+      height: 220px;
+      object-fit: contain;
+      border: 2px solid var(--rule);
+      background: var(--bg);
+    }
+
+    .zelle-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 46px;
+      border: 2px solid var(--rule);
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-size: 0.86rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 48px;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--gold-ink);
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .footer {
+      border-top: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--muted);
+      text-align: center;
+      padding: 1.15rem 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 960px) {
+      .nav-label { display: none; }
+      .icon-btn { width: 44px; padding: 0; }
+    }
+
+    @media (max-width: 580px) {
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
+      .icon-btn { width: 38px; height: 38px; }
+      .cart-meta { display: none; }
+      .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+          <span class="nav-label">Account</span>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+          <span class="nav-label">Track Order</span>
+        </a>
+        <a href="orders.html" id="ordersLink" class="icon-btn" aria-label="Orders" title="Orders">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
+            <path d="M9 7h6"></path>
+            <path d="M9 11h6"></path>
+            <path d="M9 15h4"></path>
+          </svg>
+          <span class="nav-label">Orders</span>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <a href="index.html" class="back-link">← Back to shop</a>
+    <h1 class="page-title">Pending Zelle Payments</h1>
+    <div class="sub" id="statusSub">Checking pending orders...</div>
+
+    <div class="grid">
+      <section class="panel">
+        <h2 class="panel-title">Orders Pending Approval</h2>
+        <div id="pendingList"><div class="order-meta">Loading...</div></div>
+        <div class="total-box">
+          <span>Total Pending</span>
+          <span id="pendingTotal">$0.00</span>
+        </div>
+      </section>
+
+      <section class="panel qr-box">
+        <h2 class="panel-title" style="width:100%; margin-bottom:0;">Scan or Tap to Pay with Zelle</h2>
+        <img class="qr-img" id="zelleQrImg" src="images/zelle-qr.jpg" alt="Zelle QR Code" />
+        <a class="zelle-link" id="zellePayLink" href="https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==" target="_blank" rel="noopener noreferrer">
+          Open Zelle Payment Link
+        </a>
+        <div class="order-meta">Reference: <strong id="refVal">—</strong></div>
+        <a class="btn" href="orders.html">View All Orders</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    This is just a demo site - Purchases cannot be made
+  </footer>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    const ZELLE_QR_SRC = "images/zelle-qr.jpg";
+    const ZELLE_PAY_URL = "https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==";
+
+    document.getElementById("zelleQrImg").src = ZELLE_QR_SRC;
+    document.getElementById("zellePayLink").href = ZELLE_PAY_URL;
+
+    function getUser() {
+      try {
+        const raw = localStorage.getItem("tandelwerk_user");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function syncCartHeader() {
+      let cart = [];
+      try {
+        cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      } catch {
+        cart = [];
+      }
+      const count = cart.reduce((sum, c) => sum + Number(c.qty || 0), 0);
+      const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
+      const computedTotal = cart.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0), 0);
+      const total = cart.length ? computedTotal : savedTotal;
+      document.getElementById("cartCount").textContent = `${count} ${count === 1 ? "item" : "items"}`;
+      document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
+    }
+
+    const user = getUser();
+    document.getElementById("ordersLink").href = user && user.username ? "orders.html" : "signin.html";
+    document.getElementById("cartLink").href = user && user.username ? "checkout.html" : "signin.html";
+    document.getElementById("refVal").textContent = (user && (user.name || user.username)) || "Account Name";
+    syncCartHeader();
+
+    function renderPending(orders, sourceLabel) {
+      const listEl = document.getElementById("pendingList");
+      const totalEl = document.getElementById("pendingTotal");
+      const subEl = document.getElementById("statusSub");
+
+      if (!orders.length) {
+        listEl.innerHTML = `<div class="order-meta">No orders pending Zelle approval.</div>`;
+        totalEl.textContent = "$0.00";
+        subEl.textContent = sourceLabel;
+        return;
+      }
+
+      const sum = orders.reduce((acc, o) => acc + Number(o.total || 0), 0);
+      listEl.innerHTML = orders.map((o) => `
+        <div class="order-row">
+          <div>
+            <div class="order-id">${o.order_id}</div>
+            <div class="order-meta">Ref: ${o.zelle_ref || "—"} • ${o.status || "Pending Zelle"}</div>
+          </div>
+          <strong>$${Number(o.total || 0).toFixed(2)}</strong>
+        </div>
+      `).join("");
+      totalEl.textContent = `$${sum.toFixed(2)}`;
+      subEl.textContent = `${orders.length} pending order${orders.length === 1 ? "" : "s"} • ${sourceLabel}`;
+    }
+
+    async function loadPending() {
+      let localPending = [];
+      try {
+        const raw = localStorage.getItem("tandelwerk_pending_payment");
+        const rec = raw ? JSON.parse(raw) : null;
+        if (rec && rec.order_id && String(rec.status || "Pending Zelle").toLowerCase().includes("pending")) {
+          localPending = [rec];
+        }
+      } catch {}
+
+      if (!user || !user.username) {
+        renderPending(localPending, "Sign in to sync all pending orders");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=my_orders&username=${encodeURIComponent(String(user.username).trim().toLowerCase())}`);
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.orders)) {
+          const pending = data.orders.filter((o) => String(o.status || "").toLowerCase().includes("pending"));
+          renderPending(pending, `Account @${String(user.username).toLowerCase()}`);
+          return;
+        }
+      } catch {}
+
+      renderPending(localPending, "Showing saved local pending order");
+    }
+
+    loadPending();
+  </script>
+</body>
+</html>
