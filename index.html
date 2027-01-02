@@ -394,7 +394,7 @@
       );
     }
 
-    /* Floating Zelle Pay Button */
+    /* Floating Pay / Donate Button */
     .floating-pay-btn {
       position: fixed;
       right: 1.15rem;
@@ -525,8 +525,8 @@
     <section class="catalog" id="productGrid"></section>
   </main>
 
-  <a href="pay.html" class="floating-pay-btn" id="floatingPayBtn" title="Pay">
-    <span>Pay</span>
+  <a href="pay.html" class="floating-pay-btn" id="floatingPayBtn" title="Open Payment">
+    <span id="floatingPayLabel">Pay</span>
     <span class="pay-badge" id="floatingPayAmount">$0.00</span>
   </a>
 
@@ -652,8 +652,23 @@
       document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
     }
 
-    async function syncPendingZelleBadge(user) {
+    function setFloatingPayState(amount) {
+      const safeAmount = Math.max(0, Number(amount || 0));
+      const label = document.getElementById("floatingPayLabel");
       const badge = document.getElementById("floatingPayAmount");
+      const btn = document.getElementById("floatingPayBtn");
+
+      badge.textContent = `$${safeAmount.toFixed(2)}`;
+      if (safeAmount <= 0.004) {
+        label.textContent = "Donate?";
+        btn.title = "Open Zelle Donation / Payment";
+      } else {
+        label.textContent = "Pay";
+        btn.title = "Open Zelle Payment";
+      }
+    }
+
+    async function syncPendingZelleBadge(user) {
       let fallbackTotal = 0;
       try {
         const pending = JSON.parse(localStorage.getItem("tandelwerk_pending_payment") || "null");
@@ -661,7 +676,7 @@
           fallbackTotal = Number(pending.total || 0);
         }
       } catch {}
-      badge.textContent = `$${fallbackTotal.toFixed(2)}`;
+      setFloatingPayState(fallbackTotal);
 
       if (!user || !user.username) return;
       try {
@@ -671,7 +686,7 @@
         const pendingSum = data.orders
           .filter((o) => String(o.status || "").toLowerCase().includes("pending"))
           .reduce((sum, o) => sum + Number(o.total || 0), 0);
-        badge.textContent = `$${pendingSum.toFixed(2)}`;
+        setFloatingPayState(pendingSum);
       } catch {}
     }
 
