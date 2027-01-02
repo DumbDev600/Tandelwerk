@@ -37,7 +37,6 @@
       top: 0;
       z-index: 20;
       background: rgba(235, 229, 220, 0.94);
-      backdrop-filter: blur(8px);
       border-bottom: 2px solid var(--rule);
     }
 
@@ -255,4 +254,548 @@
     .row-badge.muted {
       background: transparent;
       color: var(--muted);
-      border-color: var
+      border-color: var(--rule-soft);
+    }
+
+    .row-name {
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .row-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule-soft);
+    }
+
+    .price-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-line {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+    }
+
+    .price-now {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .price-was {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .ship-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ship-line svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .row-add-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem 1.25rem;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .row-add-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .row-add-btn.is-added {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .row-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.8rem 1.35rem;
+      border: 2px solid var(--rule);
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .row-cta:hover {
+      background: var(--paper);
+      color: var(--ink);
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .row.is-placeholder {
+      background: rgba(245, 240, 232, 0.55);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .row.is-placeholder .row-num {
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--rule-soft);
+    }
+
+    .row.is-placeholder .row-media {
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 10px,
+        rgba(18, 16, 14, 0.04) 10px,
+        rgba(18, 16, 14, 0.04) 20px
+      );
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--muted);
+      text-align: center;
+      padding: 1.15rem 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 960px) {
+      .nav-label { display: none; }
+      .icon-btn { width: 44px; padding: 0; }
+    }
+
+    @media (max-width: 780px) {
+      .row { grid-template-columns: 200px 1fr; }
+      .row-body { padding: 1.25rem 1.35rem; }
+    }
+
+    @media (max-width: 580px) {
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
+      .header-left { gap: 0.4rem; }
+      .icon-btn { width: 38px; height: 38px; }
+      .icon-btn svg { width: 18px; height: 18px; }
+      .cart-meta { display: none; }
+      .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
+      .row { grid-template-columns: 1fr; }
+      .row-media { border-right: none; border-bottom: 2px solid var(--rule); }
+      .row-body { padding: 1.25rem; gap: 1rem; }
+      .row-actions { width: 100%; }
+      .row-add-btn, .row-cta { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+          <span class="nav-label">Account</span>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+          <span class="nav-label">Track Order</span>
+        </a>
+        <a href="orders.html" id="ordersLink" class="icon-btn" aria-label="Orders" title="Orders">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
+            <path d="M9 7h6"></path>
+            <path d="M9 11h6"></path>
+            <path d="M9 15h4"></path>
+          </svg>
+          <span class="nav-label">Orders</span>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="catalog" id="productGrid"></section>
+  </main>
+
+  <footer class="footer">
+    This is just a demo site - Purchases should not be made
+  </footer>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: "sliding-card-wallet",
+        name: "Two-Tone Sliding Card Wallet",
+        price: 9.99,
+        compareAtPrice: 12.99,
+        image: "images/wallet.png",
+        images: ["images/wallet.png", "images/wallet2.png", "images/wallet3.png"],
+        url: "wallet.html",
+        defaultColors: { body: "Black", sides: "Gold" }
+      },
+      {
+        id: "portable-phone-holder",
+        name: "Portable Phone Holder",
+        price: 5.99,
+        compareAtPrice: 9.99,
+        image: "images/phone-holder.png",
+        images: ["images/phone-holder.png", "images/phone-holder2.png", "images/phone-holder3.png"],
+        url: "phone-holder.html",
+        defaultColor: "Black"
+      },
+      {
+        id: "placeholder-03",
+        name: "Coming Soon",
+        placeholder: true
+      },
+      {
+        id: "placeholder-04",
+        name: "Coming Soon",
+        placeholder: true
+      },
+      {
+        id: "placeholder-05",
+        name: "Coming Soon",
+        placeholder: true
+      }
+    ];
+
+    const FLAT_SHIPPING = 5.82;
+
+    const TRUCK_ICON = `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1" y="6" width="13" height="10" rx="1"></rect>
+        <path d="M14 9h4l3 3v4h-7V9z"></path>
+        <circle cx="5.5" cy="18" r="2"></circle>
+        <circle cx="17.5" cy="18" r="2"></circle>
+      </svg>
+    `;
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem("tandelwerk_user");
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || (!parsed.id && !parsed.username)) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function applyAuthLinks(user) {
+      const accountLink = document.getElementById("accountLink");
+      const ordersLink = document.getElementById("ordersLink");
+      const cartLink = document.getElementById("cartLink");
+      if (accountLink) accountLink.href = "signin.html";
+      if (!user) {
+        if (ordersLink) ordersLink.href = "signin.html";
+        if (cartLink) cartLink.href = "signin.html";
+      } else {
+        if (ordersLink) ordersLink.href = "orders.html";
+        if (cartLink) cartLink.href = "checkout.html";
+      }
+    }
+
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
+      }
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
+    function syncCartHeader() {
+      let cart = [];
+      try {
+        cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      } catch {
+        cart = [];
+      }
+
+      const count = cart.reduce((sum, c) => sum + Number(c.qty || 0), 0);
+      const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
+      const computedTotal = cart.reduce(
+        (sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0),
+        0
+      );
+      const total = cart.length ? computedTotal : savedTotal;
+
+      document.getElementById("cartCount").textContent =
+        `${count} ${count === 1 ? "item" : "items"}`;
+      document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
+    }
+
+    function addDefaultToBasket(item, btnEl) {
+      if (!getCurrentUser()) {
+        window.location.href = "signin.html";
+        return;
+      }
+
+      const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      let key;
+      const entry = {
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        qty: 1
+      };
+
+      if (item.defaultColors) {
+        key = `${item.id}|${item.defaultColors.body}|${item.defaultColors.sides}`;
+        entry.colors = { ...item.defaultColors };
+      } else if (item.defaultColor) {
+        key = `${item.id}|${item.defaultColor}`;
+        entry.color = item.defaultColor;
+      } else {
+        key = item.id;
+      }
+      entry.key = key;
+
+      const existing = cart.find((c) => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push(entry);
+      }
+
+      const subtotal = cart.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0), 0);
+      localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
+      localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
+      syncCartHeader();
+
+      btnEl.classList.add("is-added");
+      btnEl.textContent = "Added ✓";
+      clearTimeout(btnEl._resetTimer);
+      btnEl._resetTimer = setTimeout(() => {
+        btnEl.classList.remove("is-added");
+        btnEl.textContent = "Add to Basket";
+      }, 1200);
+    }
+
+    syncCartHeader();
+
+    const currentUser = getCurrentUser();
+    applyAuthLinks(currentUser);
+
+    const eta = estimateDeliveryWindow(currentUser);
+    const grid = document.getElementById("productGrid");
+
+    PRODUCTS.forEach((item, index) => {
+      const num = String(index + 1).padStart(2, "0");
+
+      if (item.placeholder) {
+        const row = document.createElement("div");
+        row.className = "row is-placeholder";
+        row.innerHTML = `
+          <div class="row-media">Unlisted</div>
+          <div class="row-body">
+            <div>
+              <div class="row-top">
+                <span class="row-num">${num}</span>
+                <span class="row-badge muted">In Development</span>
+              </div>
+              <h2 class="row-name" style="margin-top:0.85rem;">${item.name}</h2>
+            </div>
+            <div class="row-bottom">
+              <span class="ship-line">Launch slot reserved</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(row);
+        return;
+      }
+
+      const gallery = Array.isArray(item.images) && item.images.length
+        ? item.images
+        : [item.image];
+
+      const row = document.createElement("article");
+      row.className = "row";
+
+      const media = document.createElement("a");
+      media.className = "row-media";
+      media.href = item.url;
+
+      let loadedCount = 0;
+      const slides = gallery.map((src, idx) => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = idx === 0 ? item.name : `${item.name} view ${idx + 1}`;
+        img.loading = idx === 0 ? "eager" : "lazy";
+        if (idx === 0) img.classList.add("is-active");
+        img.addEventListener("load", () => { loadedCount += 1; });
+        img.addEventListener("error", () => {
+          img.remove();
+          if (idx === 0 && loadedCount === 0 && !media.querySelector("img")) {
+            media.textContent = "Image coming soon";
+          }
+        });
+        media.appendChild(img);
+        return img;
+      });
+
+      const pct = item.compareAtPrice && item.compareAtPrice > item.price
+        ? Math.round((1 - item.price / item.compareAtPrice) * 100)
+        : 0;
+
+      const body = document.createElement("div");
+      body.className = "row-body";
+      body.innerHTML = `
+        <div>
+          <div class="row-top">
+            <span class="row-num">${num}</span>
+            ${pct > 0 ? `<span class="row-badge">${pct}% Off</span>` : ""}
+          </div>
+          <h2 class="row-name" style="margin-top:0.85rem;"><a href="${item.url}">${item.name}</a></h2>
+        </div>
+        <div class="row-bottom">
+          <div class="price-group">
+            <div class="price-line">
+              <span class="price-now">$${Number(item.price).toFixed(2)}</span>
+              ${item.compareAtPrice && item.compareAtPrice > item.price ? `<span class="price-was">$${Number(item.compareAtPrice).toFixed(2)}</span>` : ""}
+            </div>
+            <div class="ship-line">${TRUCK_ICON}<span>${eta} • +$${FLAT_SHIPPING.toFixed(2)} flat shipping</span></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="row-add-btn">Add to Basket</button>
+            <a href="${item.url}" class="row-cta">Configure →</a>
+          </div>
+        </div>
+      `;
+
+      const addBtn = body.querySelector(".row-add-btn");
+      addBtn.addEventListener("click", () => addDefaultToBasket(item, addBtn));
+
+      row.append(media, body);
+
+      const liveSlides = () => slides.filter((el) => el.isConnected);
+      if (gallery.length > 1) {
+        let currentIndex = 0;
+        let startDelayId = null;
+        let cycleIntervalId = null;
+
+        const showSlide = (nextIdx) => {
+          const activeSlides = liveSlides();
+          if (activeSlides.length < 2) return;
+          const prev = activeSlides[currentIndex % activeSlides.length];
+          if (prev) prev.classList.remove("is-active");
+          currentIndex = nextIdx % activeSlides.length;
+          const next = activeSlides[currentIndex];
+          if (next) next.classList.add("is-active");
+        };
+
+        const stopSlideshow = () => {
+          clearTimeout(startDelayId);
+          clearInterval(cycleIntervalId);
+          startDelayId = null;
+          cycleIntervalId = null;
+          currentIndex = 0;
+          liveSlides().forEach((el, idx) => { el.classList.toggle("is-active", idx === 0); });
+        };
+
+        row.addEventListener("mouseenter", () => {
+          gallery.slice(1).forEach((src) => { const pre = new Image(); pre.src = src; });
+          clearTimeout(startDelayId);
+          clearInterval(cycleIntervalId);
+          startDelayId = setTimeout(() => {
+            const activeSlides = liveSlides();
+            if (activeSlides.length < 2) return;
+            showSlide(1);
+            cycleIntervalId = setInterval(() => {
+              showSlide(currentIndex + 1);
+            }, 2600);
+          }, 1600);
+        });
+
+        row.addEventListener("mouseleave", stopSlideshow);
+      }
+
+      grid.appendChild(row);
+    });
+  </script>
+</body>
+</html>
