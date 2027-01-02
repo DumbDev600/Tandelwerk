@@ -658,12 +658,14 @@
       const badge = document.getElementById("floatingPayAmount");
       const btn = document.getElementById("floatingPayBtn");
 
-      badge.textContent = `$${safeAmount.toFixed(2)}`;
       if (safeAmount <= 0.004) {
         label.textContent = "Donate?";
+        badge.style.display = "none";
         btn.title = "Open Zelle Donation / Payment";
       } else {
         label.textContent = "Pay";
+        badge.textContent = `$${safeAmount.toFixed(2)}`;
+        badge.style.display = "";
         btn.title = "Open Zelle Payment";
       }
     }
