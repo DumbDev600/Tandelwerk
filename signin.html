@@ -334,6 +334,63 @@
       box-shadow: 4px 4px 0 var(--rule);
     }
 
+    .confirm-box {
+      margin-top: 0.85rem;
+      padding: 0.95rem;
+      border: 2px solid var(--rule);
+      background: var(--danger-bg);
+    }
+
+    .confirm-text {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 0.75rem;
+      text-align: center;
+    }
+
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .cancel-btn {
+      height: 42px;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .cancel-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--rule);
+    }
+
+    .confirm-yes-btn {
+      height: 42px;
+      border: 2px solid var(--rule);
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .confirm-yes-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--rule);
+    }
+
     .msg {
       padding: 0.7rem 0.9rem;
       border: 2px solid var(--rule);
@@ -517,6 +574,14 @@
 
         <a href="index.html" class="submit-btn" style="margin-top: 1.25rem;">Continue Shopping</a>
         <button type="button" class="signout-btn" id="signOutBtn">Sign Out</button>
+
+        <div id="signOutConfirm" class="confirm-box hidden">
+          <div class="confirm-text">Are you sure you want to sign out?</div>
+          <div class="confirm-actions">
+            <button type="button" class="cancel-btn" id="cancelSignOutBtn">Cancel</button>
+            <button type="button" class="confirm-yes-btn" id="confirmSignOutBtn">Yes, Sign Out</button>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -556,6 +621,8 @@
     const signInForm = document.getElementById("signInForm");
     const signUpForm = document.getElementById("signUpForm");
     const cartLink = document.getElementById("cartLink");
+    const signOutBtn = document.getElementById("signOutBtn");
+    const signOutConfirm = document.getElementById("signOutConfirm");
 
     function showMessage(text, type = "error") {
       messageBox.textContent = text;
@@ -565,6 +632,11 @@
     function clearMessage() {
       messageBox.textContent = "";
       messageBox.className = "msg";
+    }
+
+    function resetSignOutConfirm() {
+      signOutConfirm.classList.add("hidden");
+      signOutBtn.classList.remove("hidden");
     }
 
     async function hashPassword(password) {
@@ -594,6 +666,7 @@
     }
 
     function renderView() {
+      resetSignOutConfirm();
       const user = getCurrentUser();
       if (user) {
         authView.classList.add("hidden");
@@ -695,7 +768,16 @@
       }
     });
 
-    document.getElementById("signOutBtn").addEventListener("click", () => {
+    signOutBtn.addEventListener("click", () => {
+      signOutBtn.classList.add("hidden");
+      signOutConfirm.classList.remove("hidden");
+    });
+
+    document.getElementById("cancelSignOutBtn").addEventListener("click", () => {
+      resetSignOutConfirm();
+    });
+
+    document.getElementById("confirmSignOutBtn").addEventListener("click", () => {
       localStorage.removeItem("tandelwerk_user");
       showMessage("You have been signed out.", "success");
       renderView();
