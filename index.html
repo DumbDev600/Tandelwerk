@@ -31,7 +31,6 @@
 
     a { color: inherit; text-decoration: none; }
 
-    /* Top Bar */
     .header {
       position: sticky;
       top: 0;
@@ -160,7 +159,6 @@
       transform: none;
     }
 
-    /* Catalog Stack */
     .main {
       width: 100%;
       max-width: 1200px;
@@ -394,7 +392,6 @@
       );
     }
 
-    /* Footer */
     .footer {
       border-top: 2px solid var(--rule);
       background: var(--paper);
@@ -493,6 +490,7 @@
     This is just a demo site - Purchases should not be made
   </footer>
 
+  <script src="basket.js"></script>
   <script>
     const PRODUCTS = [
       {
@@ -515,21 +513,9 @@
         url: "phone-holder.html",
         defaultColor: "Black"
       },
-      {
-        id: "placeholder-03",
-        name: "Coming Soon",
-        placeholder: true
-      },
-      {
-        id: "placeholder-04",
-        name: "Coming Soon",
-        placeholder: true
-      },
-      {
-        id: "placeholder-05",
-        name: "Coming Soon",
-        placeholder: true
-      }
+      { id: "placeholder-03", name: "Coming Soon", placeholder: true },
+      { id: "placeholder-04", name: "Coming Soon", placeholder: true },
+      { id: "placeholder-05", name: "Coming Soon", placeholder: true }
     ];
 
     const FLAT_SHIPPING = 5.82;
@@ -542,32 +528,6 @@
         <circle cx="17.5" cy="18" r="2"></circle>
       </svg>
     `;
-
-    function getCurrentUser() {
-      try {
-        const raw = localStorage.getItem("tandelwerk_user");
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || (!parsed.id && !parsed.username)) return null;
-        return parsed;
-      } catch {
-        return null;
-      }
-    }
-
-    function applyAuthLinks(user) {
-      const accountLink = document.getElementById("accountLink");
-      const ordersLink = document.getElementById("ordersLink");
-      const cartLink = document.getElementById("cartLink");
-      if (accountLink) accountLink.href = "signin.html";
-      if (!user) {
-        if (ordersLink) ordersLink.href = "signin.html";
-        if (cartLink) cartLink.href = "signin.html";
-      } else {
-        if (ordersLink) ordersLink.href = "orders.html";
-        if (cartLink) cartLink.href = "checkout.html";
-      }
-    }
 
     function estimateDeliveryWindow(user) {
       if (!user) return "3–5 days";
@@ -588,78 +548,56 @@
       return "4–6 days";
     }
 
-    function syncCartHeader() {
-      let cart = [];
-      try {
-        cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
-      } catch {
-        cart = [];
-      }
-
-      const count = cart.reduce((sum, c) => sum + Number(c.qty || 0), 0);
-      const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
-      const computedTotal = cart.reduce(
-        (sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0),
-        0
-      );
-      const total = cart.length ? computedTotal : savedTotal;
-
-      document.getElementById("cartCount").textContent =
-        `${count} ${count === 1 ? "item" : "items"}`;
-      document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
-    }
-
-    function addDefaultToBasket(item, btnEl) {
-      if (!getCurrentUser()) {
+    async function addDefaultToBasket(item, btnEl) {
+      if (!TW_CART.getUser()) {
         window.location.href = "signin.html";
         return;
       }
 
-      const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
-      let key;
+      btnEl.disabled = true;
+      const cart = TW_CART.getItems();
       const entry = {
         id: item.id,
         name: item.name,
         price: item.price,
+        compareAtPrice: item.compareAtPrice,
         qty: 1
       };
 
       if (item.defaultColors) {
-        key = `${item.id}|${item.defaultColors.body}|${item.defaultColors.sides}`;
+        entry.key = `${item.id}|${item.defaultColors.body}|${item.defaultColors.sides}`;
         entry.colors = { ...item.defaultColors };
       } else if (item.defaultColor) {
-        key = `${item.id}|${item.defaultColor}`;
+        entry.key = `${item.id}|${item.defaultColor}`;
         entry.color = item.defaultColor;
       } else {
-        key = item.id;
+        entry.key = item.id;
       }
-      entry.key = key;
 
-      const existing = cart.find((c) => c.key === key);
+      const existing = cart.find((c) => c.key === entry.key);
       if (existing) {
         existing.qty += 1;
       } else {
         cart.push(entry);
       }
 
-      const subtotal = cart.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0), 0);
-      localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
-      localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
-      syncCartHeader();
-
-      btnEl.classList.add("is-added");
-      btnEl.textContent = "Added ✓";
-      clearTimeout(btnEl._resetTimer);
-      btnEl._resetTimer = setTimeout(() => {
-        btnEl.classList.remove("is-added");
-        btnEl.textContent = "Add to Basket";
-      }, 1200);
+      try {
+        await TW_CART.save(cart);
+        btnEl.classList.add("is-added");
+        btnEl.textContent = "Added ✓";
+        clearTimeout(btnEl._resetTimer);
+        btnEl._resetTimer = setTimeout(() => {
+          btnEl.classList.remove("is-added");
+          btnEl.textContent = "Add to Basket";
+        }, 1200);
+      } finally {
+        btnEl.disabled = false;
+      }
     }
 
-    syncCartHeader();
-
-    const currentUser = getCurrentUser();
-    applyAuthLinks(currentUser);
+    const currentUser = TW_CART.getUser();
+    TW_CART.applyAuthLinks(currentUser);
+    TW_CART.load();
 
     const eta = estimateDeliveryWindow(currentUser);
     const grid = document.getElementById("productGrid");
@@ -799,3 +737,3238 @@
   </script>
 </body>
 </html>
+```[cite: 3]
+
+### `wallet.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two-Tone Sliding Card Wallet — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #ebe5dc;
+      --paper: #f5f0e8;
+      --ink: #12100e;
+      --muted: #5c5349;
+      --rule: #12100e;
+      --rule-soft: rgba(18, 16, 14, 0.18);
+      --gold: #c99a2e;
+      --gold-ink: #12100e;
+      --ok: #15803d;
+      --sale-bg: #c99a2e;
+      --sale-text: #12100e;
+      --sale-border: #12100e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(235, 229, 220, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.6rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 44px;
+      padding: 0 0.85rem;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+      transform: translate(-1px, -1px);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .cart-pill:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--rule);
+    }
+
+    .cart-meta {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      padding: 0 0.9rem;
+      white-space: nowrap;
+    }
+
+    .cart-count {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cart-cost {
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ok);
+    }
+
+    .cart-pill .icon-btn {
+      width: 44px;
+      height: 42px;
+      padding: 0;
+      border: none;
+      border-left: 2px solid var(--rule);
+      background: var(--ink);
+      color: var(--gold);
+    }
+
+    .cart-pill .icon-btn:hover,
+    .cart-pill:hover .icon-btn {
+      background: var(--gold);
+      color: var(--ink);
+      transform: none;
+    }
+
+    @keyframes cartPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45); }
+      45% { transform: scale(1.05); box-shadow: 4px 4px 0 var(--rule); }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+
+    .cart-pill.is-bumping {
+      animation: cartPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      border-color: var(--ok);
+    }
+
+    @media (max-width: 960px) {
+      .nav-label { display: none; }
+      .icon-btn { width: 44px; padding: 0; }
+    }
+
+    @media (max-width: 580px) {
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .header-left { gap: 0.4rem; }
+      .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
+      .icon-btn { width: 38px; height: 38px; }
+      .icon-btn svg { width: 18px; height: 18px; }
+      .cart-meta { display: none; }
+      .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
+    }
+
+    .main {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .back-link:hover { color: var(--ink); }
+
+    .product-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--paper);
+      border: 2px solid var(--rule);
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .main { max-width: 1200px; }
+      .product-layout { grid-template-columns: 1fr; }
+      .left-col { border-right: none; border-bottom: 2px solid var(--rule); }
+    }
+
+    .left-col {
+      border-right: 2px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 45%, #f5f0e8 0%, #dfd7cb 100%);
+      border-bottom: 2px solid var(--rule);
+      overflow: hidden;
+    }
+
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .layer-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .layer-wrap.body { z-index: 1; }
+    .layer-wrap.sides { z-index: 2; }
+
+    .layer-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .layer-tint,
+    .layer-sheen {
+      position: absolute;
+      inset: 0;
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+
+    .layer-tint {
+      mix-blend-mode: multiply;
+      transition: background-color 0.2s ease, background-image 0.2s ease;
+    }
+
+    .layer-sheen {
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .layer-sheen.is-metallic {
+      opacity: 0.72;
+      background-image: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0.78) 38%,
+        rgba(255, 255, 255, 0.12) 48%,
+        rgba(255, 255, 255, 0) 58%,
+        rgba(255, 255, 255, 0.45) 72%,
+        rgba(255, 255, 255, 0) 85%
+      );
+    }
+
+    .features-panel {
+      padding: 0.9rem 1.25rem 1.05rem;
+      background: var(--bg);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .features-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.55rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .features-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem 1.25rem;
+    }
+
+    .features-list li {
+      position: relative;
+      padding-left: 0.95rem;
+      font-size: 0.9rem;
+      color: var(--ink);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .features-list li::before {
+      content: "-";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    @media (max-width: 500px) {
+      .features-list { grid-template-columns: 1fr; }
+    }
+
+    .config-col {
+      padding: 1.5rem 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .title {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .price-block {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.7rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-now {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .price-was {
+      color: var(--muted);
+      text-decoration: line-through;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sale-text);
+      background: var(--sale-bg);
+      border: 2px solid var(--sale-border);
+      padding: 0.2rem 0.55rem;
+    }
+
+    .ship-meta {
+      margin-top: 0.5rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .picker-group { margin-top: 1.1rem; }
+    .picker-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .picker-label span { color: var(--muted); font-weight: 700; }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--rule);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .swatch:hover { transform: translate(-1px, -1px); }
+    .swatch.active {
+      box-shadow: 3px 3px 0 var(--gold);
+      transform: translate(-1px, -1px);
+    }
+
+    .actions {
+      position: relative;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--rule);
+      background: var(--bg);
+    }
+
+    .qty-box button {
+      width: 42px;
+      height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .qty-box button:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .qty-box span {
+      min-width: 38px;
+      text-align: center;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .add-btn {
+      flex: 1;
+      height: 48px;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .add-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .add-btn.is-added {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .fly-pill {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      padding: 0.5rem 1rem;
+      border: 2px solid var(--rule);
+      background: var(--ok);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: 3px 3px 0 var(--rule);
+      transform: translate(-50%, -50%);
+    }
+
+    .status {
+      margin-top: 0.55rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ok);
+      min-height: 1.15rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" class="icon-btn" id="accountLink" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+          <span class="nav-label">Account</span>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+          <span class="nav-label">Track Order</span>
+        </a>
+        <a href="orders.html" class="icon-btn" id="ordersLink" aria-label="Orders" title="Orders">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
+            <path d="M9 7h6"></path>
+            <path d="M9 11h6"></path>
+            <path d="M9 15h4"></path>
+          </svg>
+          <span class="nav-label">Orders</span>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <a href="index.html" class="back-link">← Back to shop</a>
+    <section class="product-layout">
+      <div class="left-col">
+        <div class="stage">
+          <img class="stage-bg" src="images/wallet-bg.png" alt="" aria-hidden="true" />
+          <div class="layer-wrap body">
+            <img class="layer-img" src="images/wallet-body.png" alt="Wallet body" />
+            <div class="layer-tint" id="bodyMask" style="background-color: #18181b; -webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"></div>
+            <div class="layer-sheen" id="bodySheen" style="-webkit-mask-image: url('images/wallet-body.png'); mask-image: url('images/wallet-body.png');"></div>
+          </div>
+          <div class="layer-wrap sides">
+            <img class="layer-img" src="images/wallet-sides.png" alt="Wallet sides" />
+            <div class="layer-tint" id="sidesMask" style="-webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"></div>
+            <div class="layer-sheen is-metallic" id="sidesSheen" style="-webkit-mask-image: url('images/wallet-sides.png'); mask-image: url('images/wallet-sides.png');"></div>
+          </div>
+        </div>
+        <aside class="features-panel">
+          <h2 class="features-title">Features</h2>
+          <ul class="features-list">
+            <li>Sleek design</li>
+            <li>Multicoloured</li>
+            <li>Durable Material</li>
+            <li>Useful</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="config-col">
+        <div>
+          <h1 class="title">Two-Tone Sliding Card Wallet</h1>
+          <div class="price-block">
+            <span class="price-was">$12.99</span>
+            <span class="price-now">$9.99</span>
+            <span class="badge">23% off</span>
+          </div>
+          <div class="ship-meta" id="shipMeta">🚚 Est. 3–5 days • Flat shipping +$5.82</div>
+
+          <div class="picker-group">
+            <div class="picker-label">Body Color <span id="bodyLabel">Black</span></div>
+            <div class="swatches" id="bodySwatches"></div>
+          </div>
+          <div class="picker-group">
+            <div class="picker-label">Sides Color <span id="sidesLabel">Gold</span></div>
+            <div class="swatches" id="sidesSwatches"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="actions">
+            <div class="qty-box">
+              <button type="button" id="qtyMinus">−</button>
+              <span id="qtyVal">1</span>
+              <button type="button" id="qtyPlus">+</button>
+            </div>
+            <button type="button" class="add-btn" id="addBtn">Add to Basket</button>
+          </div>
+          <div class="status" id="statusMsg"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="basket.js"></script>
+  <script>
+    const FLAT_SHIPPING = 5.82;
+    const ITEM = { id: "sliding-card-wallet", name: "Two-Tone Sliding Card Wallet", price: 9.99, compareAtPrice: 12.99 };
+    const COLORS = [
+      { name: "Black", hex: "#18181b" },
+      { name: "White", hex: "#f1f5f9" },
+      { name: "Silver", hex: "#9ca3af", metallic: true, gradient: "linear-gradient(135deg, #6b7280 0%, #e5e7eb 28%, #9ca3af 50%, #f9fafb 70%, #6b7280 100%)" },
+      { name: "Gold", hex: "#eab308", metallic: true, gradient: "linear-gradient(135deg, #a16207 0%, #fef08a 26%, #d97706 48%, #fde047 72%, #854d0e 100%)" },
+      { name: "Red", hex: "#ef4444" },
+      { name: "Orange", hex: "#f97316" },
+      { name: "Yellow", hex: "#facc15" },
+      { name: "Green", hex: "#16a34a" },
+      { name: "Blue", hex: "#2563eb" },
+      { name: "Purple", hex: "#9333ea" }
+    ];
+
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
+      }
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
+    function applyColor(maskId, sheenId, labelId, colorObj) {
+      const maskEl = document.getElementById(maskId);
+      const sheenEl = document.getElementById(sheenId);
+      document.getElementById(labelId).textContent = colorObj.name;
+      if (colorObj.gradient) {
+        maskEl.style.backgroundColor = "transparent";
+        maskEl.style.backgroundImage = colorObj.gradient;
+      } else {
+        maskEl.style.backgroundImage = "none";
+        maskEl.style.backgroundColor = colorObj.hex;
+      }
+      sheenEl.classList.toggle("is-metallic", Boolean(colorObj.metallic));
+    }
+
+    const currentUser = TW_CART.getUser();
+    TW_CART.applyAuthLinks(currentUser);
+    TW_CART.load();
+    document.getElementById("shipMeta").textContent =
+      `🚚 Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
+
+    let bodyColor = COLORS[0];
+    let sidesColor = COLORS[3];
+    let qty = 1;
+
+    applyColor("bodyMask", "bodySheen", "bodyLabel", bodyColor);
+    applyColor("sidesMask", "sidesSheen", "sidesLabel", sidesColor);
+
+    function buildSwatches(containerId, onSelect, initialHex) {
+      const wrap = document.getElementById(containerId);
+      COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (c.hex === initialHex ? " active" : "");
+        if (c.gradient) btn.style.backgroundImage = c.gradient;
+        else btn.style.backgroundColor = c.hex;
+        btn.title = c.name;
+        btn.addEventListener("click", () => {
+          wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
+          btn.classList.add("active");
+          onSelect(c);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    buildSwatches("bodySwatches", (c) => { bodyColor = c; applyColor("bodyMask", "bodySheen", "bodyLabel", c); }, bodyColor.hex);
+    buildSwatches("sidesSwatches", (c) => { sidesColor = c; applyColor("sidesMask", "sidesSheen", "sidesLabel", c); }, sidesColor.hex);
+
+    const qtyVal = document.getElementById("qtyVal");
+    document.getElementById("qtyMinus").addEventListener("click", () => { qty = Math.max(1, qty - 1); qtyVal.textContent = qty; });
+    document.getElementById("qtyPlus").addEventListener("click", () => { qty += 1; qtyVal.textContent = qty; });
+
+    const addBtn = document.getElementById("addBtn");
+    const cartLink = document.getElementById("cartLink");
+    let addResetTimer = null;
+
+    function triggerAddAnimation(addedQty) {
+      clearTimeout(addResetTimer);
+      addBtn.classList.remove("is-added");
+      cartLink.classList.remove("is-bumping");
+      void addBtn.offsetWidth;
+      addBtn.classList.add("is-added");
+      addBtn.textContent = "Added ✓";
+
+      const fromRect = addBtn.getBoundingClientRect();
+      const targetEl = cartLink.querySelector(".icon-btn") || cartLink;
+      const toRect = targetEl.getBoundingClientRect();
+      const startX = fromRect.left + fromRect.width / 2;
+      const startY = fromRect.top + fromRect.height / 2;
+      const endX = toRect.left + toRect.width / 2;
+      const endY = toRect.top + toRect.height / 2;
+      const ctrlX = startX + (endX - startX) * 0.35;
+      const ctrlY = Math.min(startY, endY) - 25;
+
+      const flyer = document.createElement("div");
+      flyer.className = "fly-pill";
+      flyer.textContent = `+${addedQty}`;
+      flyer.style.left = "0px";
+      flyer.style.top = "0px";
+      document.body.appendChild(flyer);
+
+      const frames = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const x = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
+        const y = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY;
+        frames.push({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1 - t * 0.45})`, opacity: t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15 });
+      }
+      const anim = flyer.animate(frames, { duration: 950, easing: "ease-in-out", fill: "forwards" });
+      anim.onfinish = () => { flyer.remove(); void cartLink.offsetWidth; cartLink.classList.add("is-bumping"); };
+      addResetTimer = setTimeout(() => { addBtn.classList.remove("is-added"); addBtn.textContent = "Add to Basket"; cartLink.classList.remove("is-bumping"); }, 1400);
+    }
+
+    addBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (!TW_CART.getUser()) {
+        window.location.replace("signin.html");
+        return;
+      }
+
+      addBtn.disabled = true;
+      const addedQty = qty;
+      const cart = TW_CART.getItems();
+      const key = `${ITEM.id}|${bodyColor.name}|${sidesColor.name}`;
+      const existing = cart.find((entry) => entry.key === key);
+      if (existing) existing.qty += addedQty;
+      else cart.push({ key, id: ITEM.id, name: ITEM.name, price: ITEM.price, compareAtPrice: ITEM.compareAtPrice, qty: addedQty, colors: { body: bodyColor.name, sides: sidesColor.name } });
+
+      try {
+        await TW_CART.save(cart);
+        document.getElementById("statusMsg").textContent = `Added ${addedQty}× ${ITEM.name} (${bodyColor.name} / ${sidesColor.name}).`;
+        triggerAddAnimation(addedQty);
+      } finally {
+        addBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 9]
+
+### `phone-holder.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portable Phone Holder — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #ebe5dc;
+      --paper: #f5f0e8;
+      --ink: #12100e;
+      --muted: #5c5349;
+      --rule: #12100e;
+      --rule-soft: rgba(18, 16, 14, 0.18);
+      --gold: #c99a2e;
+      --gold-ink: #12100e;
+      --ok: #15803d;
+      --sale-bg: #c99a2e;
+      --sale-text: #12100e;
+      --sale-border: #12100e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(235, 229, 220, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.6rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 44px;
+      padding: 0 0.85rem;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+      transform: translate(-1px, -1px);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .cart-pill:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 3px 3px 0 var(--rule);
+    }
+
+    .cart-meta {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      padding: 0 0.9rem;
+      white-space: nowrap;
+    }
+
+    .cart-count {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cart-cost {
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ok);
+    }
+
+    .cart-pill .icon-btn {
+      width: 44px;
+      height: 42px;
+      padding: 0;
+      border: none;
+      border-left: 2px solid var(--rule);
+      background: var(--ink);
+      color: var(--gold);
+    }
+
+    .cart-pill .icon-btn:hover,
+    .cart-pill:hover .icon-btn {
+      background: var(--gold);
+      color: var(--ink);
+      transform: none;
+    }
+
+    @keyframes cartPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45); }
+      45% { transform: scale(1.05); box-shadow: 4px 4px 0 var(--rule); }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+
+    .cart-pill.is-bumping {
+      animation: cartPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      border-color: var(--ok);
+    }
+
+    @media (max-width: 960px) {
+      .nav-label { display: none; }
+      .icon-btn { width: 44px; padding: 0; }
+    }
+
+    @media (max-width: 580px) {
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .header-left { gap: 0.4rem; }
+      .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
+      .icon-btn { width: 38px; height: 38px; }
+      .icon-btn svg { width: 18px; height: 18px; }
+      .cart-meta { display: none; }
+      .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
+    }
+
+    .main {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 2rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .back-link:hover { color: var(--ink); }
+
+    .product-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--paper);
+      border: 2px solid var(--rule);
+      align-items: stretch;
+    }
+
+    @media (max-width: 820px) {
+      .main { max-width: 1200px; }
+      .product-layout { grid-template-columns: 1fr; }
+      .left-col { border-right: none; border-bottom: 2px solid var(--rule); }
+    }
+
+    .left-col {
+      border-right: 2px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 50% 45%, #f5f0e8 0%, #dfd7cb 100%);
+      border-bottom: 2px solid var(--rule);
+      overflow: hidden;
+    }
+
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .layer-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .layer-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .layer-tint,
+    .layer-sheen {
+      position: absolute;
+      inset: 0;
+      -webkit-mask-size: cover;
+      mask-size: cover;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+
+    .layer-tint {
+      mix-blend-mode: multiply;
+      transition: background-color 0.2s ease, background-image 0.2s ease;
+    }
+
+    .layer-sheen {
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .layer-sheen.is-metallic {
+      opacity: 0.72;
+      background-image: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(255, 255, 255, 0.78) 38%,
+        rgba(255, 255, 255, 0.12) 48%,
+        rgba(255, 255, 255, 0) 58%,
+        rgba(255, 255, 255, 0.45) 72%,
+        rgba(255, 255, 255, 0) 85%
+      );
+    }
+
+    .features-panel {
+      padding: 0.9rem 1.25rem 1.05rem;
+      background: var(--bg);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .features-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.55rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .features-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem 1.25rem;
+    }
+
+    .features-list li {
+      position: relative;
+      padding-left: 0.95rem;
+      font-size: 0.9rem;
+      color: var(--ink);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .features-list li::before {
+      content: "-";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    @media (max-width: 500px) {
+      .features-list { grid-template-columns: 1fr; }
+    }
+
+    .config-col {
+      padding: 1.5rem 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .title {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .price-block {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.7rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-now {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .price-was {
+      color: var(--muted);
+      text-decoration: line-through;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sale-text);
+      background: var(--sale-bg);
+      border: 2px solid var(--sale-border);
+      padding: 0.2rem 0.55rem;
+    }
+
+    .ship-meta {
+      margin-top: 0.5rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .picker-group { margin-top: 1.1rem; }
+    .picker-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .picker-label span { color: var(--muted); font-weight: 700; }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--rule);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .swatch:hover { transform: translate(-1px, -1px); }
+    .swatch.active {
+      box-shadow: 3px 3px 0 var(--gold);
+      transform: translate(-1px, -1px);
+    }
+
+    .actions {
+      position: relative;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid var(--rule);
+      background: var(--bg);
+    }
+
+    .qty-box button {
+      width: 42px;
+      height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .qty-box button:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .qty-box span {
+      min-width: 38px;
+      text-align: center;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .add-btn {
+      flex: 1;
+      height: 48px;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .add-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .add-btn.is-added {
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .fly-pill {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 52px;
+      padding: 0.5rem 1rem;
+      border: 2px solid var(--rule);
+      background: var(--ok);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: 3px 3px 0 var(--rule);
+      transform: translate(-50%, -50%);
+    }
+
+    .status {
+      margin-top: 0.55rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ok);
+      min-height: 1.15rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+          <span class="nav-label">Account</span>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+          <span class="nav-label">Track Order</span>
+        </a>
+        <a href="orders.html" id="ordersLink" class="icon-btn" aria-label="Orders" title="Orders">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
+            <path d="M9 7h6"></path>
+            <path d="M9 11h6"></path>
+            <path d="M9 15h4"></path>
+          </svg>
+          <span class="nav-label">Orders</span>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <a href="index.html" class="back-link">← Back to shop</a>
+    <section class="product-layout">
+      <div class="left-col">
+        <div class="stage">
+          <img class="stage-bg" src="images/phone-bg.png" alt="" aria-hidden="true" />
+          <div class="layer-wrap">
+            <img class="layer-img" src="images/phone-white.png" alt="Portable Phone Holder" />
+            <div class="layer-tint" id="holderMask" style="background-color: #18181b; -webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"></div>
+            <div class="layer-sheen" id="holderSheen" style="-webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"></div>
+          </div>
+        </div>
+        <aside class="features-panel">
+          <h2 class="features-title">Features</h2>
+          <ul class="features-list">
+            <li>Compact &amp; portable</li>
+            <li>Multiple color options</li>
+            <li>Durable Material</li>
+            <li>Useful</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div class="config-col">
+        <div>
+          <h1 class="title">Portable Phone Holder</h1>
+          <div class="price-block">
+            <span class="price-was">$9.99</span>
+            <span class="price-now">$5.99</span>
+            <span class="badge">40% off</span>
+          </div>
+          <div class="ship-meta" id="shipMeta">🚚 Est. 3–5 days • Flat shipping +$5.82</div>
+
+          <div class="picker-group">
+            <div class="picker-label">Color <span id="colorLabel">Black</span></div>
+            <div class="swatches" id="colorSwatches"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="actions">
+            <div class="qty-box">
+              <button type="button" id="qtyMinus">−</button>
+              <span id="qtyVal">1</span>
+              <button type="button" id="qtyPlus">+</button>
+            </div>
+            <button type="button" class="add-btn" id="addBtn">Add to Basket</button>
+          </div>
+          <div class="status" id="statusMsg"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="basket.js"></script>
+  <script>
+    const FLAT_SHIPPING = 5.82;
+    const ITEM = { id: "portable-phone-holder", name: "Portable Phone Holder", price: 5.99, compareAtPrice: 9.99 };
+    const COLORS = [
+      { name: "Black", hex: "#18181b" },
+      { name: "White", hex: "#f1f5f9" },
+      { name: "Silver", hex: "#9ca3af", metallic: true, gradient: "linear-gradient(135deg, #6b7280 0%, #e5e7eb 28%, #9ca3af 50%, #f9fafb 70%, #6b7280 100%)" },
+      { name: "Gold", hex: "#eab308", metallic: true, gradient: "linear-gradient(135deg, #a16207 0%, #fef08a 26%, #d97706 48%, #fde047 72%, #854d0e 100%)" },
+      { name: "Red", hex: "#ef4444" },
+      { name: "Orange", hex: "#f97316" },
+      { name: "Yellow", hex: "#facc15" },
+      { name: "Green", hex: "#16a34a" },
+      { name: "Blue", hex: "#2563eb" },
+      { name: "Purple", hex: "#9333ea" }
+    ];
+
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
+      }
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
+    function applyColor(maskId, sheenId, labelId, colorObj) {
+      const maskEl = document.getElementById(maskId);
+      const sheenEl = document.getElementById(sheenId);
+      document.getElementById(labelId).textContent = colorObj.name;
+      if (colorObj.gradient) {
+        maskEl.style.backgroundColor = "transparent";
+        maskEl.style.backgroundImage = colorObj.gradient;
+      } else {
+        maskEl.style.backgroundImage = "none";
+        maskEl.style.backgroundColor = colorObj.hex;
+      }
+      sheenEl.classList.toggle("is-metallic", Boolean(colorObj.metallic));
+    }
+
+    const currentUser = TW_CART.getUser();
+    TW_CART.applyAuthLinks(currentUser);
+    TW_CART.load();
+    document.getElementById("shipMeta").textContent =
+      `🚚 Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
+
+    let selectedColor = COLORS[0];
+    let qty = 1;
+
+    applyColor("holderMask", "holderSheen", "colorLabel", selectedColor);
+
+    function buildSwatches(containerId, onSelect, initialHex) {
+      const wrap = document.getElementById(containerId);
+      COLORS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch" + (c.hex === initialHex ? " active" : "");
+        if (c.gradient) btn.style.backgroundImage = c.gradient;
+        else btn.style.backgroundColor = c.hex;
+        btn.title = c.name;
+        btn.addEventListener("click", () => {
+          wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
+          btn.classList.add("active");
+          onSelect(c);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    buildSwatches("colorSwatches", (c) => { selectedColor = c; applyColor("holderMask", "holderSheen", "colorLabel", c); }, selectedColor.hex);
+
+    const qtyVal = document.getElementById("qtyVal");
+    document.getElementById("qtyMinus").addEventListener("click", () => { qty = Math.max(1, qty - 1); qtyVal.textContent = qty; });
+    document.getElementById("qtyPlus").addEventListener("click", () => { qty += 1; qtyVal.textContent = qty; });
+
+    const addBtn = document.getElementById("addBtn");
+    const cartLink = document.getElementById("cartLink");
+    let addResetTimer = null;
+
+    function triggerAddAnimation(addedQty) {
+      clearTimeout(addResetTimer);
+      addBtn.classList.remove("is-added");
+      cartLink.classList.remove("is-bumping");
+      void addBtn.offsetWidth;
+      addBtn.classList.add("is-added");
+      addBtn.textContent = "Added ✓";
+
+      const fromRect = addBtn.getBoundingClientRect();
+      const targetEl = cartLink.querySelector(".icon-btn") || cartLink;
+      const toRect = targetEl.getBoundingClientRect();
+      const startX = fromRect.left + fromRect.width / 2;
+      const startY = fromRect.top + fromRect.height / 2;
+      const endX = toRect.left + toRect.width / 2;
+      const endY = toRect.top + toRect.height / 2;
+      const ctrlX = startX + (endX - startX) * 0.35;
+      const ctrlY = Math.min(startY, endY) - 25;
+
+      const flyer = document.createElement("div");
+      flyer.className = "fly-pill";
+      flyer.textContent = `+${addedQty}`;
+      flyer.style.left = "0px";
+      flyer.style.top = "0px";
+      document.body.appendChild(flyer);
+
+      const frames = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const x = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
+        const y = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY;
+        frames.push({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${1 - t * 0.45})`, opacity: t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15 });
+      }
+      const anim = flyer.animate(frames, { duration: 950, easing: "ease-in-out", fill: "forwards" });
+      anim.onfinish = () => { flyer.remove(); void cartLink.offsetWidth; cartLink.classList.add("is-bumping"); };
+      addResetTimer = setTimeout(() => { addBtn.classList.remove("is-added"); addBtn.textContent = "Add to Basket"; cartLink.classList.remove("is-bumping"); }, 1400);
+    }
+
+    addBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (!TW_CART.getUser()) {
+        window.location.replace("signin.html");
+        return;
+      }
+
+      addBtn.disabled = true;
+      const addedQty = qty;
+      const cart = TW_CART.getItems();
+      const key = `${ITEM.id}|${selectedColor.name}`;
+      const existing = cart.find((entry) => entry.key === key);
+      if (existing) existing.qty += addedQty;
+      else cart.push({ key, id: ITEM.id, name: ITEM.name, price: ITEM.price, compareAtPrice: ITEM.compareAtPrice, qty: addedQty, color: selectedColor.name });
+
+      try {
+        await TW_CART.save(cart);
+        document.getElementById("statusMsg").textContent = `Added ${addedQty}× ${ITEM.name} (${selectedColor.name}).`;
+        triggerAddAnimation(addedQty);
+      } finally {
+        addBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 6]
+
+### `checkout.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --price-text: #15803d;
+      --price-bg: #dcfce7;
+      --price-border: #bbf7d0;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .header-inner {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0.85rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .icon-btn svg {
+      width: 32px;
+      height: 32px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand {
+      font-size: 2.3rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.3rem 0.3rem 0.3rem 1.15rem;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.18s ease;
+    }
+
+    .cart-pill:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .cart-cost {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--price-text);
+    }
+
+    .cart-pill .icon-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: none;
+      background: var(--ink);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .cart-pill .icon-btn svg { width: 28px; height: 28px; }
+    .cart-pill:hover .icon-btn { background: var(--price-text); }
+
+    @media (max-width: 860px) { .brand { font-size: 1.75rem; } }
+
+    @media (max-width: 560px) {
+      .header { padding: 0.75rem 0.9rem; }
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .brand { font-size: 1.35rem; }
+      .icon-btn { width: 48px; height: 48px; border-radius: 12px; }
+      .icon-btn svg { width: 24px; height: 24px; }
+      .cart-cost { display: none; }
+      .cart-pill { padding: 0; border: none; background: transparent; box-shadow: none; }
+      .cart-pill .icon-btn { width: 48px; height: 48px; }
+      .cart-pill .icon-btn svg { width: 24px; height: 24px; }
+    }
+
+    .main {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      flex: 1;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.25rem;
+    }
+
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) { .checkout-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel + .panel { margin-top: 1.25rem; }
+    .panel-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.85rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .item-row:first-child { border-top: none; padding-top: 0; }
+    .item-name { font-weight: 700; }
+    .item-meta { font-size: 0.86rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .item-controls { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .mini-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; cursor: pointer; }
+    .remove-btn { border: none; background: transparent; color: var(--danger); font-size: 0.85rem; font-weight: 700; cursor: pointer; margin-left: 0.25rem; }
+
+    .summary-line { display: flex; justify-content: space-between; margin-bottom: 0.65rem; font-size: 0.95rem; color: var(--muted); }
+    .summary-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .summary-line.saved strong { color: var(--price-text); }
+
+    .summary-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 0.85rem; margin-top: 0.65rem; font-size: 1.2rem; font-weight: 800; }
+    .summary-total span:last-child { color: var(--price-text); font-variant-numeric: tabular-nums; }
+
+    .zelle-box { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; line-height: 1.5; font-size: 0.92rem; color: var(--muted); }
+    .check-row { display: flex; gap: 0.55rem; align-items: flex-start; font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem; line-height: 1.4; }
+
+    .submit-btn { width: 100%; padding: 0.88rem 1rem; border-radius: 12px; border: none; background: var(--ink); color: #ffffff; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
+    .submit-btn:hover:not(:disabled) { background: var(--price-text); }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .msg { padding: 0.8rem 1rem; border-radius: 12px; font-size: 0.92rem; font-weight: 600; margin-bottom: 1rem; display: none; }
+    .msg.error { display: block; background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .msg.success { display: block; background: var(--price-bg); color: var(--price-text); border: 1px solid var(--price-border); }
+
+    .empty-state { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+    .empty-state a { display: inline-block; margin-top: 1rem; padding: 0.7rem 1.15rem; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; }
+
+    .footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); text-align: center; padding: 1.25rem 1.5rem; font-size: 0.9rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-cost" id="cartCost">$0.00</span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <h1 class="page-title">Checkout</h1>
+    <div id="messageBox" class="msg"></div>
+
+    <div class="checkout-grid" id="checkoutGrid">
+      <div>
+        <section class="panel">
+          <h2 class="panel-title">Your Basket</h2>
+          <div id="cartItems">Loading basket...</div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Shipping Details</h2>
+          <div id="shippingAddress" class="item-meta" style="font-size:0.95rem; color:var(--ink);"></div>
+          <div id="shippingEta" class="item-meta" style="margin-top:0.45rem;"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <h2 class="panel-title">Order Summary</h2>
+
+        <div class="summary-line"><span>Subtotal</span><strong id="subtotalVal">$0.00</strong></div>
+        <div class="summary-line saved"><span>Amount Saved</span><strong id="savedVal">$0.00</strong></div>
+        <div class="summary-line"><span>Flat Shipping (1 rate for full basket)</span><strong id="shippingVal">$0.00</strong></div>
+        <div class="summary-total"><span>Total</span><span id="totalVal">$0.00</span></div>
+
+        <div class="zelle-box" style="margin-top:1rem;">
+          Follow the Zelle payment instructions on the next page after continuing.
+        </div>
+
+        <form id="orderForm">
+          <label class="check-row">
+            <input type="checkbox" id="confirmDetails" required />
+            <span>My shipping address and basket items are correct.</span>
+          </label>
+
+          <button type="submit" class="submit-btn" id="submitOrderBtn" disabled>Continue to Payment</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    This is just a demo site - Purchases cannot be made
+  </footer>
+
+  <script src="basket.js"></script>
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    const FLAT_SHIPPING = 5.82;
+    const COMPARE_AT_PRICES = {
+      "sliding-card-wallet": 12.99,
+      "portable-phone-holder": 9.99
+    };
+
+    const currentUser = TW_CART.getUser();
+    if (!currentUser) {
+      window.location.replace("signin.html");
+    }
+
+    localStorage.removeItem("tandelwerk_pending_order");
+    localStorage.removeItem("tandelwerk_pending_payment");
+
+    const accountRef = (currentUser && (currentUser.name || currentUser.username))
+      ? String(currentUser.name || currentUser.username).trim()
+      : "Account";
+
+    const messageBox = document.getElementById("messageBox");
+    function showMessage(text, type = "error") {
+      messageBox.textContent = text;
+      messageBox.className = `msg ${type}`;
+    }
+
+    function estimateDeliveryWindow(user) {
+      if (!user) return "3–5 days";
+      const zipDigits = String(user.zip || "").replace(/\D/g, "");
+      const zip3 = zipDigits.length >= 3 ? Number(zipDigits.slice(0, 3)) : NaN;
+      const st = String(user.state || "").trim().toUpperCase();
+      if (!isNaN(zip3)) {
+        if (zip3 >= 923 && zip3 <= 925) return "1–2 days";
+        if (zip3 >= 900 && zip3 <= 935) return "2–3 days";
+        if (zip3 >= 936 && zip3 <= 961) return "3–4 days";
+        if (zip3 >= 800 && zip3 <= 999) return "3–5 days";
+        if (zip3 >= 400 && zip3 <= 799) return "4–6 days";
+        if (zip3 >= 0 && zip3 <= 399) return "5–7 days";
+      }
+      if (st === "CA") return "2–4 days";
+      const west = ["NV", "AZ", "OR", "WA", "UT", "ID", "CO", "NM", "MT", "WY", "AK", "HI"];
+      if (west.includes(st)) return "3–5 days";
+      return "4–6 days";
+    }
+
+    function computeAmountSaved(cart) {
+      const totalQty = cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      const itemSavings = cart.reduce((sum, item) => {
+        const qty = Number(item.qty || 0);
+        const price = Number(item.price || 0);
+        const orig = Number(item.compareAtPrice ?? COMPARE_AT_PRICES[item.id] ?? price);
+        return sum + Math.max(0, orig - price) * qty;
+      }, 0);
+      const shippingSavings = totalQty > 1 ? (totalQty - 1) * FLAT_SHIPPING : 0;
+      return itemSavings + shippingSavings;
+    }
+
+    function renderCheckout() {
+      const cart = TW_CART.getItems();
+      const subtotal = TW_CART.computeSubtotal(cart);
+      const amountSaved = computeAmountSaved(cart);
+      const shipping = cart.length ? FLAT_SHIPPING : 0;
+      const total = subtotal + shipping;
+
+      TW_CART.syncHeader(cart, subtotal);
+      document.getElementById("subtotalVal").textContent = `$${subtotal.toFixed(2)}`;
+      document.getElementById("savedVal").textContent = `$${amountSaved.toFixed(2)}`;
+      document.getElementById("shippingVal").textContent = `$${shipping.toFixed(2)}`;
+      document.getElementById("totalVal").textContent = `$${total.toFixed(2)}`;
+
+      if (currentUser) {
+        const addrLine = [
+          currentUser.name || currentUser.username,
+          currentUser.street,
+          `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
+        ].filter(Boolean).join("<br>");
+        document.getElementById("shippingAddress").innerHTML = addrLine;
+        document.getElementById("shippingEta").textContent =
+          `Est. delivery: ${estimateDeliveryWindow(currentUser)}`;
+      }
+
+      const itemsEl = document.getElementById("cartItems");
+      const submitBtn = document.getElementById("submitOrderBtn");
+
+      if (!cart.length) {
+        itemsEl.innerHTML = `<div class="empty-state">Your basket is empty.<br><a href="index.html">Browse products</a></div>`;
+        submitBtn.disabled = true;
+        return;
+      }
+
+      itemsEl.innerHTML = "";
+
+      cart.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const colorText = item.colors
+          ? `Body: ${item.colors.body || "—"} • Sides: ${item.colors.sides || "—"}`
+          : item.color
+            ? `Color: ${item.color}`
+            : "";
+
+        row.innerHTML = `
+          <div>
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">$${Number(item.price).toFixed(2)} each${colorText ? ` • ${colorText}` : ""}</div>
+          </div>
+          <div class="item-controls">
+            <button type="button" class="mini-btn" data-act="dec" data-idx="${idx}">−</button>
+            <strong>${item.qty}</strong>
+            <button type="button" class="mini-btn" data-act="inc" data-idx="${idx}">+</button>
+            <button type="button" class="remove-btn" data-act="del" data-idx="${idx}">Remove</button>
+          </div>
+        `;
+        itemsEl.appendChild(row);
+      });
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Continue to Payment";
+
+      itemsEl.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.idx);
+          const act = btn.dataset.act;
+          const nextCart = TW_CART.getItems();
+          if (!nextCart[idx]) return;
+          if (act === "inc") nextCart[idx].qty += 1;
+          if (act === "dec") nextCart[idx].qty = Math.max(1, nextCart[idx].qty - 1);
+          if (act === "del") nextCart.splice(idx, 1);
+          itemsEl.querySelectorAll("button").forEach((b) => (b.disabled = true));
+          await TW_CART.save(nextCart);
+          renderCheckout();
+        });
+      });
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const cart = TW_CART.getItems();
+      if (!cart.length || !currentUser) return;
+
+      const btn = document.getElementById("submitOrderBtn");
+      btn.disabled = true;
+      btn.textContent = "Creating order...";
+
+      const subtotal = TW_CART.computeSubtotal(cart);
+      const amountSaved = computeAmountSaved(cart);
+      const total = subtotal + FLAT_SHIPPING;
+      const shippingAddress = [
+        currentUser.name || currentUser.username,
+        currentUser.street,
+        `${currentUser.city || ""}, ${currentUser.state || ""} ${currentUser.zip || ""}`.trim()
+      ].filter(Boolean).join(", ");
+
+      const payload = {
+        action: "create_order",
+        username: currentUser.username,
+        items: cart,
+        subtotal: Number(subtotal.toFixed(2)),
+        shipping: FLAT_SHIPPING,
+        total: Number(total.toFixed(2)),
+        zelle_ref: accountRef,
+        shipping_address: shippingAddress
+      };
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        const data = JSON.parse(text);
+        if (!data.ok) {
+          showMessage(data.error || "Could not create order.", "error");
+          btn.disabled = false;
+          btn.textContent = "Continue to Payment";
+          return;
+        }
+
+        await TW_CART.clear();
+
+        const orderRecord = {
+          order_id: data.order_id,
+          status: data.status || "Pending Zelle",
+          username: currentUser.username,
+          zelle_ref: accountRef,
+          items: cart,
+          subtotal: Number(subtotal.toFixed(2)),
+          amount_saved: Number(amountSaved.toFixed(2)),
+          shipping: FLAT_SHIPPING,
+          total: Number(total.toFixed(2)),
+          shipping_address: shippingAddress
+        };
+
+        localStorage.setItem("tandelwerk_pending_payment", JSON.stringify(orderRecord));
+        localStorage.setItem("tandelwerk_last_order", JSON.stringify({
+          order_id: data.order_id,
+          status: orderRecord.status,
+          total: total.toFixed(2)
+        }));
+        window.location.href = `payment.html?order_id=${encodeURIComponent(data.order_id)}`;
+      } catch (err) {
+        showMessage(err.message || "Network error submitting order.", "error");
+        btn.disabled = false;
+        btn.textContent = "Continue to Payment";
+      }
+    });
+
+    (async () => {
+      await TW_CART.load();
+      renderCheckout();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 2]
+
+### `signin.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #ebe5dc;
+      --paper: #f5f0e8;
+      --ink: #12100e;
+      --muted: #5c5349;
+      --rule: #12100e;
+      --rule-soft: rgba(18, 16, 14, 0.18);
+      --gold: #c99a2e;
+      --gold-ink: #12100e;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(235, 229, 220, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--rule);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .header-left { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 44px;
+      padding: 0 0.85rem;
+      border: 2px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover { background: var(--ink); color: var(--paper); transform: translate(-1px, -1px); }
+
+    .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    .brand { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1; }
+
+    .cart-pill { display: inline-flex; align-items: center; border: 2px solid var(--rule); background: var(--paper); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .cart-pill:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--rule); }
+    .cart-meta { display: inline-flex; align-items: baseline; gap: 0.55rem; padding: 0 0.9rem; white-space: nowrap; }
+    .cart-count { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cart-cost { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ok); }
+    .cart-pill .icon-btn { width: 44px; height: 42px; padding: 0; border: none; border-left: 2px solid var(--rule); background: var(--ink); color: var(--gold); }
+    .cart-pill .icon-btn:hover, .cart-pill:hover .icon-btn { background: var(--gold); color: var(--ink); transform: none; }
+
+    @media (max-width: 960px) { .nav-label { display: none; } .icon-btn { width: 44px; padding: 0; } }
+    @media (max-width: 580px) {
+      .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
+      .header-left { gap: 0.4rem; }
+      .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
+      .icon-btn { width: 38px; height: 38px; }
+      .icon-btn svg { width: 18px; height: 18px; }
+      .cart-meta { display: none; }
+      .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
+    }
+
+    .main { width: 100%; max-width: 500px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .back-link { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.65rem; }
+    .back-link:hover { color: var(--ink); }
+    .panel { background: var(--paper); border: 2px solid var(--rule); padding: 1.75rem; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--rule); background: var(--bg); margin-bottom: 1.5rem; }
+    .tab-btn { border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.75rem; cursor: pointer; transition: background 0.12s ease, color 0.12s ease; }
+    .tab-btn + .tab-btn { border-left: 2px solid var(--rule); }
+    .tab-btn.active { background: var(--ink); color: var(--paper); }
+    .field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.95rem; }
+    .field label { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
+    .field input { width: 100%; padding: 0.7rem 0.85rem; border: 2px solid var(--rule); font-size: 0.95rem; font-weight: 600; color: var(--ink); background: var(--bg); transition: background 0.12s ease, box-shadow 0.12s ease; }
+    .field input:focus { outline: none; background: #ffffff; box-shadow: 3px 3px 0 var(--gold); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+    .submit-btn { width: 100%; height: 48px; border: 2px solid var(--rule); background: var(--gold); color: var(--gold-ink); font-size: 0.9rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; margin-top: 0.4rem; display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease; }
+    .submit-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--rule); }
+    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .signout-btn { width: 100%; height: 46px; border: 2px solid var(--rule); background: var(--danger-bg); color: var(--danger); font-size: 0.86rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; margin-top: 0.85rem; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .signout-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--rule); }
+
+    .confirm-box { margin-top: 0.85rem; padding: 0.95rem; border: 2px solid var(--rule); background: var(--danger-bg); }
+    .confirm-text { font-size: 0.88rem; font-weight: 800; color: var(--danger); margin-bottom: 0.75rem; text-align: center; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+    .cancel-btn { height: 42px; border: 2px solid var(--rule); background: var(--paper); color: var(--ink); font-size: 0.82rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+    .confirm-yes-btn { height: 42px; border: 2px solid var(--rule); background: var(--danger); color: #ffffff; font-size: 0.82rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+
+    .msg { padding: 0.7rem 0.9rem; border: 2px solid var(--rule); font-size: 0.88rem; font-weight: 700; margin-bottom: 1rem; display: none; }
+    .msg.error { display: block; background: var(--danger-bg); color: var(--danger); }
+    .msg.success { display: block; background: var(--ok-bg); color: var(--ok); }
+
+    .profile-title { font-size: 1.55rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 0.25rem; }
+    .profile-sub { color: var(--muted); font-size: 0.88rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .info-box { background: var(--bg); border: 2px solid var(--rule); padding: 1rem; line-height: 1.5; font-size: 0.95rem; font-weight: 600; }
+    .info-label { font-size: 0.76rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.35rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--rule); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+          </svg>
+          <span class="nav-label">Account</span>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+            <path d="M9 4V2h6v2"></path>
+            <path d="M8.5 10h7"></path>
+            <path d="M8.5 14h7"></path>
+            <path d="M8.5 18h5"></path>
+          </svg>
+          <span class="nav-label">Track Order</span>
+        </a>
+        <a href="orders.html" id="ordersLink" class="icon-btn" aria-label="Orders" title="Orders">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
+            <path d="M9 7h6"></path>
+            <path d="M9 11h6"></path>
+            <path d="M9 15h4"></path>
+          </svg>
+          <span class="nav-label">Orders</span>
+        </a>
+      </div>
+
+      <a href="index.html" class="brand">Tandelwerk</a>
+
+      <div class="header-right">
+        <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
+          <span class="cart-meta">
+            <span class="cart-count" id="cartCount">0 items</span>
+            <span class="cart-cost" id="cartCost">$0.00</span>
+          </span>
+          <span class="icon-btn">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 11h14l-1.5 9h-11z"></path>
+              <path d="M8 11l4-7 4 7"></path>
+              <path d="M9 15h6"></path>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <a href="index.html" class="back-link">← Back to shop</a>
+
+    <div class="panel">
+      <div id="messageBox" class="msg"></div>
+
+      <div id="authView">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tabSignIn">Sign In</button>
+          <button type="button" class="tab-btn" id="tabSignUp">Create Account</button>
+        </div>
+
+        <form id="signInForm">
+          <div class="field">
+            <label for="inUsername">Username</label>
+            <input id="inUsername" type="text" required autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="inPassword">Password</label>
+            <input id="inPassword" type="password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="submit-btn">Sign In</button>
+        </form>
+
+        <form id="signUpForm" class="hidden">
+          <div class="field">
+            <label for="upUsername">Username</label>
+            <input id="upUsername" type="text" required autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="upPassword">Password</label>
+            <input id="upPassword" type="password" required autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label for="upName">Full Name</label>
+            <input id="upName" type="text" required autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="upStreet">Street Address</label>
+            <input id="upStreet" type="text" required autocomplete="street-address" />
+          </div>
+          <div class="field">
+            <label for="upCity">City</label>
+            <input id="upCity" type="text" required autocomplete="address-level2" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="upState">State</label>
+              <input id="upState" type="text" maxlength="2" placeholder="CA" required autocomplete="address-level1" />
+            </div>
+            <div class="field">
+              <label for="upZip">ZIP Code</label>
+              <input id="upZip" type="text" maxlength="10" placeholder="92376" required autocomplete="postal-code" />
+            </div>
+          </div>
+          <button type="submit" class="submit-btn">Create Account</button>
+        </form>
+      </div>
+
+      <div id="profileView" class="hidden">
+        <div class="profile-title" id="profileName">Welcome</div>
+        <div class="profile-sub" id="profileUsername">@user</div>
+
+        <div class="info-box">
+          <div class="info-label">Saved Shipping Address</div>
+          <div id="profileAddress"></div>
+        </div>
+
+        <a href="index.html" class="submit-btn" style="margin-top: 1.25rem;">Continue Shopping</a>
+        <button type="button" class="signout-btn" id="signOutBtn">Sign Out</button>
+
+        <div id="signOutConfirm" class="confirm-box hidden">
+          <div class="confirm-text">Are you sure you want to sign out?</div>
+          <div class="confirm-actions">
+            <button type="button" class="cancel-btn" id="cancelSignOutBtn">Cancel</button>
+            <button type="button" class="confirm-yes-btn" id="confirmSignOutBtn">Yes, Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="basket.js"></script>
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+
+    const messageBox = document.getElementById("messageBox");
+    const authView = document.getElementById("authView");
+    const profileView = document.getElementById("profileView");
+    const tabSignIn = document.getElementById("tabSignIn");
+    const tabSignUp = document.getElementById("tabSignUp");
+    const signInForm = document.getElementById("signInForm");
+    const signUpForm = document.getElementById("signUpForm");
+    const signOutBtn = document.getElementById("signOutBtn");
+    const signOutConfirm = document.getElementById("signOutConfirm");
+
+    function showMessage(text, type = "error") {
+      messageBox.textContent = text;
+      messageBox.className = `msg ${type}`;
+    }
+
+    function clearMessage() {
+      messageBox.textContent = "";
+      messageBox.className = "msg";
+    }
+
+    function resetSignOutConfirm() {
+      signOutConfirm.classList.add("hidden");
+      signOutBtn.classList.remove("hidden");
+    }
+
+    async function hashPassword(password) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function callApi(payload) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function renderView() {
+      resetSignOutConfirm();
+      const user = TW_CART.getUser();
+      TW_CART.applyAuthLinks(user);
+      if (user) {
+        authView.classList.add("hidden");
+        profileView.classList.remove("hidden");
+        document.getElementById("profileName").textContent = user.name || user.username;
+        document.getElementById("profileUsername").textContent = `@${user.username}`;
+        document.getElementById("profileAddress").innerHTML =
+          `${user.street}<br>${user.city}, ${user.state} ${user.zip}`;
+        await TW_CART.load();
+      } else {
+        authView.classList.remove("hidden");
+        profileView.classList.add("hidden");
+        TW_CART.syncHeader([], 0);
+      }
+    }
+
+    tabSignIn.addEventListener("click", () => {
+      clearMessage();
+      tabSignIn.classList.add("active");
+      tabSignUp.classList.remove("active");
+      signInForm.classList.remove("hidden");
+      signUpForm.classList.add("hidden");
+    });
+
+    tabSignUp.addEventListener("click", () => {
+      clearMessage();
+      tabSignUp.classList.add("active");
+      tabSignIn.classList.remove("active");
+      signUpForm.classList.remove("hidden");
+      signInForm.classList.add("hidden");
+    });
+
+    signUpForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMessage();
+      const btn = signUpForm.querySelector(".submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+
+      try {
+        const passwordHash = await hashPassword(document.getElementById("upPassword").value);
+        const data = await callApi({
+          action: "signup",
+          username: document.getElementById("upUsername").value.trim().toLowerCase(),
+          password_hash: passwordHash,
+          name: document.getElementById("upName").value.trim(),
+          street: document.getElementById("upStreet").value.trim(),
+          city: document.getElementById("upCity").value.trim(),
+          state: document.getElementById("upState").value.trim().toUpperCase(),
+          zip: document.getElementById("upZip").value.trim()
+        });
+
+        if (!data.ok) {
+          showMessage(data.error || "Could not create account.", "error");
+          return;
+        }
+
+        localStorage.setItem("tandelwerk_user", JSON.stringify(data.user));
+        showMessage("Account created!", "success");
+        await renderView();
+      } catch (err) {
+        showMessage(err.message || "Network error connecting to sheet.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Account";
+      }
+    });
+
+    signInForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearMessage();
+      const btn = signInForm.querySelector(".submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        const passwordHash = await hashPassword(document.getElementById("inPassword").value);
+        const data = await callApi({
+          action: "signin",
+          username: document.getElementById("inUsername").value.trim().toLowerCase(),
+          password_hash: passwordHash
+        });
+
+        if (!data.ok) {
+          showMessage(data.error || "Invalid username or password.", "error");
+          return;
+        }
+
+        localStorage.setItem("tandelwerk_user", JSON.stringify(data.user));
+        showMessage("Signed in!", "success");
+        await renderView();
+      } catch (err) {
+        showMessage(err.message || "Network error connecting to sheet.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
+    });
+
+    signOutBtn.addEventListener("click", () => {
+      signOutBtn.classList.add("hidden");
+      signOutConfirm.classList.remove("hidden");
+    });
+
+    document.getElementById("cancelSignOutBtn").addEventListener("click", resetSignOutConfirm);
+
+    document.getElementById("confirmSignOutBtn").addEventListener("click", async () => {
+      localStorage.removeItem("tandelwerk_user");
+      showMessage("You have been signed out.", "success");
+      await renderView();
+    });
+
+    renderView();
+  </script>
+</body>
+</html>
+```[cite: 7]
+
+### `orders.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders — Tandelwerk</title>
+  <style>
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --ink: #0f172a; --muted: #64748b;
+      --line: #e2e8f0; --price-text: #15803d; --price-bg: #dcfce7; --price-border: #bbf7d0;
+      --warn-text: #b45309; --warn-bg: #fef3c7; --warn-border: #fde68a;
+      --danger: #b91c1c; --danger-bg: #fee2e2; --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .header { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 0.9rem 1.25rem; }
+    .header-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; }
+    .nav-actions { display: flex; gap: 0.55rem; align-items: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.65rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: all 0.15s ease; }
+    .btn:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .main { width: 100%; max-width: 980px; margin: 0 auto; padding: 2rem 1.25rem 4rem; flex: 1; }
+    .page-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.95rem; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow-sm); }
+    .order-card { border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.2rem; background: var(--surface); }
+    .order-card + .order-card { margin-top: 0.9rem; }
+    .order-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .order-id-wrap { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .order-id-btn { appearance: none; border: 1px dashed #94a3b8; background: var(--bg); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.96rem; font-weight: 800; padding: 0.32rem 0.65rem; border-radius: 9px; cursor: pointer; }
+    .copy-hint { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .status-pill { display: inline-block; padding: 0.28rem 0.72rem; border-radius: 999px; font-size: 0.83rem; font-weight: 800; }
+    .pill-pending { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .pill-approved { background: var(--price-bg); color: var(--price-text); border: 1px solid var(--price-border); }
+    .pill-rejected { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .order-meta { margin-top: 0.75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.5rem 1rem; font-size: 0.9rem; color: var(--muted); }
+    .order-meta strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .items-list { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: 0.9rem; line-height: 1.55; }
+    .item-line { display: flex; justify-content: space-between; gap: 0.75rem; color: var(--ink); }
+    .item-colors { color: var(--muted); font-size: 0.83rem; }
+    .order-foot { margin-top: 0.9rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .addr { font-size: 0.85rem; color: var(--muted); }
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+    .toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 0.65rem 1.05rem; border-radius: 999px; font-size: 0.9rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.18s ease; z-index: 50; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); text-align: center; padding: 1.25rem 1.5rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">Tandelwerk</a>
+      <div class="nav-actions">
+        <button type="button" class="btn" id="refreshBtn">Refresh</button>
+        <a href="track.html" class="btn">Track Order</a>
+        <a href="checkout.html" id="cartLink" class="btn btn-primary">Basket (<span id="cartCount">0</span> • <span id="cartCost">$0.00</span>)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="page-head">
+      <h1 class="page-title">My Orders</h1>
+      <div class="sub" id="accountLabel"></div>
+    </div>
+    <section class="panel" id="ordersPanel"><div class="empty-state">Loading your orders...</div></section>
+  </main>
+
+  <footer class="footer">This is just a demo site - Purchases cannot be made</footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="basket.js"></script>
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+
+    const currentUser = TW_CART.getUser();
+    if (!currentUser || !currentUser.username) {
+      window.location.replace("signin.html");
+    }
+
+    TW_CART.applyAuthLinks(currentUser);
+    TW_CART.load();
+
+    const username = currentUser.username;
+    document.getElementById("accountLabel").textContent = `Signed in as @${username} • Click an order number to copy`;
+
+    const ordersPanel = document.getElementById("ordersPanel");
+    const toast = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    async function copyOrderId(orderId) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(orderId);
+        showToast(`Copied ${orderId}`);
+      } catch {
+        showToast(`Order #: ${orderId}`);
+      }
+    }
+
+    function badgeClass(status) {
+      const s = String(status || "").toLowerCase();
+      if (s.includes("approved") || s.includes("paid")) return "pill-approved";
+      if (s.includes("reject") || s.includes("cancel")) return "pill-rejected";
+      return "pill-pending";
+    }
+
+    function formatDate(raw) {
+      if (!raw) return "—";
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function parseItems(itemsJson) {
+      if (Array.isArray(itemsJson)) return itemsJson;
+      try {
+        const parsed = JSON.parse(itemsJson || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderOrders(orders) {
+      if (!orders.length) {
+        ordersPanel.innerHTML = `<div class="empty-state">No orders found for <strong>@${escapeHtml(username)}</strong> yet.<br><a href="index.html" class="btn btn-primary" style="margin-top:1rem;">Browse products</a></div>`;
+        return;
+      }
+
+      ordersPanel.innerHTML = "";
+      orders.forEach((o) => {
+        const orderId = String(o.order_id || "").trim();
+        const status = String(o.status || "Pending Zelle");
+        const items = parseItems(o.items_json);
+        const subtotal = Number(o.subtotal || 0);
+        const shipping = Number(o.shipping || 0);
+        const total = Number(o.total || subtotal + shipping);
+
+        const card = document.createElement("article");
+        card.className = "order-card";
+
+        const itemsHtml = items.length
+          ? items.map((item) => {
+              const name = escapeHtml(item.name || item.id || "Item");
+              const qty = Number(item.qty || 1);
+              const price = Number(item.price || 0);
+              const colorText = item.colors
+                ? `Body: ${escapeHtml(item.colors.body || "—")}, Sides: ${escapeHtml(item.colors.sides || "—")}`
+                : item.color
+                  ? `Color: ${escapeHtml(item.color)}`
+                  : "";
+              return `
+                <div class="item-line">
+                  <div>
+                    <div><strong>${qty}×</strong> ${name}</div>
+                    ${colorText ? `<div class="item-colors">${colorText}</div>` : ""}
+                  </div>
+                  <div><strong>$${(qty * price).toFixed(2)}</strong></div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="item-colors">Items unavailable</div>`;
+
+        card.innerHTML = `
+          <div class="order-top">
+            <div class="order-id-wrap">
+              <button type="button" class="order-id-btn" data-copy="${escapeHtml(orderId)}">${escapeHtml(orderId)}</button>
+              <span class="copy-hint">Click to copy</span>
+            </div>
+            <span class="status-pill ${badgeClass(status)}">${escapeHtml(status)}</span>
+          </div>
+          <div class="order-meta">
+            <div>Date: <strong>${escapeHtml(formatDate(o.created_at))}</strong></div>
+            <div>Subtotal: <strong>$${subtotal.toFixed(2)}</strong></div>
+            <div>Shipping: <strong>$${shipping.toFixed(2)}</strong></div>
+            <div>Total: <strong>$${total.toFixed(2)}</strong></div>
+          </div>
+          <div class="items-list">${itemsHtml}</div>
+          <div class="order-foot">
+            <div class="addr">Ship to: ${escapeHtml(o.shipping_address || "—")}</div>
+            <div style="display:flex; gap:0.5rem;">
+              ${status.toLowerCase().includes("pending") ? `<a class="btn" href="payment.html?order_id=${encodeURIComponent(orderId)}">Zelle Payment</a>` : ""}
+              <a class="btn btn-primary" href="track.html?order_id=${encodeURIComponent(orderId)}">Track Order</a>
+            </div>
+          </div>
+        `;
+        ordersPanel.appendChild(card);
+      });
+
+      ordersPanel.querySelectorAll(".order-id-btn").forEach((btn) => {
+        btn.addEventListener("click", () => copyOrderId(btn.dataset.copy));
+      });
+    }
+
+    async function loadMyOrders() {
+      ordersPanel.innerHTML = `<div class="empty-state">Loading your orders...</div>`;
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=my_orders&username=${encodeURIComponent(username)}`);
+        const data = JSON.parse(await res.text());
+        if (!data.ok) {
+          ordersPanel.innerHTML = `<div class="empty-state">${escapeHtml(data.error || "Could not load orders.")}</div>`;
+          return;
+        }
+        renderOrders(Array.isArray(data.orders) ? data.orders : []);
+      } catch (err) {
+        ordersPanel.innerHTML = `<div class="empty-state">${escapeHtml(err.message || "Network error loading orders.")}</div>`;
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadMyOrders);
+    loadMyOrders();
+  </script>
+</body>
+</html>
+```[cite: 4]
+
+### `payment.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zelle Payment — Tandelwerk</title>
+  <style>
+    :root { --bg: #f6f7fb; --surface: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --price-text: #15803d; --price-bg: #dcfce7; --price-border: #bbf7d0; --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05); --radius: 16px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .header { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 0.9rem 1.25rem; }
+    .header-inner { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }
+    .header-left, .header-right { display: flex; align-items: center; gap: 0.75rem; }
+    .header-right { justify-content: flex-end; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .icon-btn svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .brand { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.04em; text-align: center; line-height: 1; }
+    .main { width: 100%; max-width: 980px; margin: 0 auto; padding: 2rem 1.25rem 4rem; flex: 1; }
+    .page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    .order-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .payment-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .payment-grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow-sm); }
+    .panel-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 1rem; }
+    .item-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+    .item-row:first-child { border-top: none; padding-top: 0; }
+    .item-name { font-weight: 700; }
+    .item-meta { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+    .summary-line { display: flex; justify-content: space-between; margin-bottom: 0.6rem; font-size: 0.95rem; color: var(--muted); }
+    .summary-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .summary-line.saved strong { color: var(--price-text); }
+    .summary-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 0.85rem; margin-top: 0.65rem; font-size: 1.2rem; font-weight: 800; }
+    .summary-total span:last-child { color: var(--price-text); font-variant-numeric: tabular-nums; }
+    .qr-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.9rem; }
+    .qr-img { width: 220px; height: 220px; object-fit: contain; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+    .zelle-link { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 0.82rem 1rem; border-radius: 12px; background: var(--price-bg); color: var(--price-text); border: 1px solid var(--price-border); font-weight: 800; }
+    .track-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 0.85rem 1rem; border-radius: 12px; background: var(--ink); color: #ffffff; font-weight: 700; margin-top: 0.65rem; }
+    .footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); text-align: center; padding: 1.25rem 1.5rem; font-size: 0.9rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
+        </a>
+        <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
+          <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V2h6v2"></path><path d="M8.5 10h7"></path><path d="M8.5 14h7"></path><path d="M8.5 18h5"></path></svg>
+        </a>
+      </div>
+      <a href="index.html" class="brand">Tandelwerk</a>
+      <div class="header-right">
+        <a href="checkout.html" id="cartLink" class="icon-btn" aria-label="Basket" title="Basket">
+          <span id="cartCost" style="font-size:0.85rem;font-weight:800;">$0.00</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <h1 class="page-title">Complete Zelle Payment</h1>
+    <div class="order-sub" id="orderMeta">Order —</div>
+
+    <div class="payment-grid">
+      <section class="panel">
+        <h2 class="panel-title">Order Summary</h2>
+        <div id="itemsList"></div>
+        <div style="margin-top:1rem; border-top:1px solid var(--line); padding-top:0.85rem;">
+          <div class="summary-line"><span>Subtotal</span><strong id="subtotalVal">$0.00</strong></div>
+          <div class="summary-line saved"><span>Amount Saved</span><strong id="savedVal">$0.00</strong></div>
+          <div class="summary-line"><span>Flat Shipping</span><strong id="shippingVal">$5.82</strong></div>
+          <div class="summary-total"><span>Total to Send</span><span id="totalVal">$5.82</span></div>
+        </div>
+      </section>
+
+      <section class="panel qr-box">
+        <h2 class="panel-title" style="margin-bottom:0.25rem;">Scan or Tap to Pay with Zelle</h2>
+        <img class="qr-img" id="zelleQrImg" src="images/zelle-qr.png" alt="Zelle QR Code" />
+        <a class="zelle-link" id="zellePayLink" href="https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==" target="_blank" rel="noopener noreferrer">Open Zelle Payment Link</a>
+        <div class="item-meta">Reference: <strong id="refVal">—</strong></div>
+        <a class="track-btn" id="trackLink" href="track.html">Track Order</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">This is just a demo site - Purchases cannot be made</footer>
+
+  <script src="basket.js"></script>
+  <script>
+    const ZELLE_QR_SRC = "images/zelle-qr.jpg";
+    const ZELLE_PAY_URL = "https://enroll.zellepay.com/qr-codes?data=eyJuYW1lIjoiQlJBRExFWSIsImFjdGlvbiI6InBheW1lbnQiLCJ0b2tlbiI6IjkwOTI2NTg2NzgifQ==";
+
+    TW_CART.applyAuthLinks(TW_CART.getUser());
+    TW_CART.load();
+
+    document.getElementById("zelleQrImg").src = ZELLE_QR_SRC;
+    document.getElementById("zellePayLink").href = ZELLE_PAY_URL;
+
+    const params = new URLSearchParams(window.location.search);
+    const queryOrderId = params.get("order_id") || "";
+
+    const rawRecord = localStorage.getItem("tandelwerk_pending_payment");
+    const record = rawRecord ? JSON.parse(rawRecord) : null;
+
+    const orderId = (record && record.order_id) || queryOrderId || "Pending";
+    document.getElementById("orderMeta").textContent = `Order ${orderId} • Status: ${(record && record.status) || "Pending Zelle"}`;
+    document.getElementById("trackLink").href = queryOrderId ? `track.html?order_id=${encodeURIComponent(queryOrderId)}` : "track.html";
+
+    const items = (record && Array.isArray(record.items)) ? record.items : [];
+    const itemsEl = document.getElementById("itemsList");
+    if (!items.length) {
+      itemsEl.innerHTML = `<div class="item-meta">No saved item breakdown found. Check Order ${orderId} on the tracking page.</div>`;
+    } else {
+      items.forEach((item) => {
+        const colors = item.colors ? ` • Body: ${item.colors.body || "—"}, Sides: ${item.colors.sides || "—"}` : item.color ? ` • Color: ${item.color}` : "";
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `<div><div class="item-name">${item.name} × ${item.qty}</div><div class="item-meta">$${Number(item.price).toFixed(2)} each${colors}</div></div><strong>$${(Number(item.price) * Number(item.qty)).toFixed(2)}</strong>`;
+        itemsEl.appendChild(row);
+      });
+    }
+
+    const subtotal = Number(record && record.subtotal || 0);
+    const saved = Number(record && record.amount_saved || 0);
+    const shipping = Number(record && record.shipping || 5.82);
+    const total = Number(record && record.total || subtotal + shipping);
+
+    document.getElementById("subtotalVal").textContent = `$${subtotal.toFixed(2)}`;
+    document.getElementById("savedVal").textContent = `$${saved.toFixed(2)}`;
+    document.getElementById("shippingVal").textContent = `$${shipping.toFixed(2)}`;
+    document.getElementById("totalVal").textContent = `$${total.toFixed(2)}`;
+    document.getElementById("refVal").textContent = (record && record.zelle_ref) || "Account Name";
+  </script>
+</body>
+</html>
+```[cite: 5]
+
+### `track.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Order — Tandelwerk</title>
+  <style>
+    :root { --bg: #f6f7fb; --surface: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --price-text: #15803d; --price-bg: #dcfce7; --price-border: #bbf7d0; --warn-text: #b45309; --warn-bg: #fef3c7; --warn-border: #fde68a; --danger: #b91c1c; --danger-bg: #fee2e2; --radius: 16px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+    a { color: inherit; text-decoration: none; }
+    .header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 0.9rem 1.25rem; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; max-width: 980px; margin: 0 auto; }
+    .brand { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; }
+    .main { width: 100%; max-width: 640px; margin: 0 auto; padding: 2.25rem 1.25rem 4rem; flex: 1; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; }
+    h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: 0.9rem; }
+    .search-row { display: flex; gap: 0.6rem; margin-bottom: 1.25rem; }
+    input { flex: 1; padding: 0.72rem 0.9rem; border-radius: 10px; border: 1px solid var(--line); font-size: 0.95rem; }
+    button, .btn { padding: 0.72rem 1.05rem; border-radius: 10px; border: none; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .status-pill { display: inline-block; padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; }
+    .pill-pending { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .pill-approved { background: var(--price-bg); color: var(--price-text); border: 1px solid var(--price-border); }
+    .pill-rejected { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .meta { margin-top: 0.85rem; line-height: 1.6; font-size: 0.95rem; color: var(--muted); }
+    .meta strong { color: var(--ink); }
+    .actions { display: flex; gap: 0.65rem; margin-top: 1.25rem; flex-wrap: wrap; }
+    .btn-secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="index.html" class="brand">Tandelwerk</a>
+      <a href="checkout.html" id="cartLink" class="btn btn-secondary">Basket (<span id="cartCost">$0.00</span>)</a>
+    </div>
+  </header>
+  <main class="main">
+    <section class="panel">
+      <h1>Track Order</h1>
+      <form class="search-row" id="trackForm">
+        <input id="orderInput" type="text" placeholder="Enter Order ID (e.g. TW-A1B2C3)" required />
+        <button type="submit">Check</button>
+      </form>
+      <div id="resultBox" class="meta">Enter an order ID to check payment and shipping status.</div>
+    </section>
+  </main>
+  <script src="basket.js"></script>
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    localStorage.removeItem("tandelwerk_pending_order");
+
+    TW_CART.applyAuthLinks(TW_CART.getUser());
+    TW_CART.load();
+
+    const params = new URLSearchParams(window.location.search);
+    const lastRaw = localStorage.getItem("tandelwerk_last_order");
+    const lastOrder = lastRaw ? JSON.parse(lastRaw) : null;
+    const initialId = params.get("order_id") || (lastOrder && lastOrder.order_id) || "";
+
+    const input = document.getElementById("orderInput");
+    const resultBox = document.getElementById("resultBox");
+    input.value = initialId;
+
+    function badgeClass(status) {
+      const s = String(status || "").toLowerCase();
+      if (s.includes("approved") || s.includes("paid")) return "pill-approved";
+      if (s.includes("reject") || s.includes("cancel")) return "pill-rejected";
+      return "pill-pending";
+    }
+
+    async function lookupOrder(orderId) {
+      const clean = String(orderId || "").trim().toUpperCase();
+      if (!clean) return;
+      resultBox.innerHTML = "Checking order status...";
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=track&order_id=${encodeURIComponent(clean)}`);
+        const data = await res.json();
+        if (!data.ok || !data.order) {
+          resultBox.innerHTML = `Order <strong>${clean}</strong> was not found yet.`;
+          return;
+        }
+        const o = data.order;
+        const status = String(o.status || "Pending Zelle");
+        const isPending = status.toLowerCase().includes("pending");
+        const isApproved = status.toLowerCase().includes("approved") || status.toLowerCase().includes("paid");
+
+        resultBox.innerHTML = `
+          <div>Order <strong>${o.order_id}</strong> &nbsp; <span class="status-pill ${badgeClass(status)}">${status}</span></div>
+          <div style="margin-top:0.75rem;">Account: <strong>@${o.username}</strong></div>
+          <div>Total: <strong>$${Number(o.total || 0).toFixed(2)}</strong></div>
+          <div style="margin-top:0.4rem;">${isPending ? "Waiting for Zelle verification. Your basket remains unlocked for new orders." : (isApproved ? "Payment approved! Shipping prep is underway." : "This order was not approved.")}</div>
+          <div class="actions">
+            ${isPending ? `<a class="btn" href="payment.html?order_id=${encodeURIComponent(o.order_id)}">Back to Zelle Payment</a>` : `<a class="btn" href="index.html">Continue Shopping</a>`}
+          </div>
+        `;
+      } catch (err) {
+        resultBox.textContent = err.message || "Could not reach order service.";
+      }
+    }
+
+    document.getElementById("trackForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      lookupOrder(input.value);
+    });
+
+    if (initialId) lookupOrder(initialId);
+  </script>
+</body>
+</html>
+```[cite: 8]
+
+### `admin.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Orders — Tandelwerk</title>
+  <style>
+    :root { --bg: #f6f7fb; --surface: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --price-text: #15803d; --price-bg: #dcfce7; --warn-text: #b45309; --warn-bg: #fef3c7; --danger: #b91c1c; --danger-bg: #fee2e2; --radius: 16px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif; background: var(--bg); color: var(--ink); padding: 1.5rem 1rem 3.5rem; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+    h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.75rem; }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    input { flex: 1; min-width: 220px; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--line); font-size: 0.95rem; }
+    button { padding: 0.7rem 1rem; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-approve { background: var(--price-bg); color: var(--price-text); }
+    .btn-reject { background: var(--danger-bg); color: var(--danger); }
+    .order-card { border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-bottom: 0.85rem; background: #fff; }
+    .order-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-weight: 800; }
+    .tag { font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); }
+    .details { margin-top: 0.55rem; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+    .details strong { color: var(--ink); }
+    .order-items { margin-top: 0.45rem; display: grid; gap: 0.55rem; }
+    .order-item { border-left: 3px solid var(--line); padding-left: 0.65rem; }
+    .actions { display: flex; gap: 0.5rem; margin-top: 0.85rem; }
+    .hidden { display: none; }
+    .msg { color: var(--danger); font-weight: 700; margin-top: 0.5rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel" id="authPanel">
+      <h1>Admin Order Queue</h1>
+      <form class="row" id="authForm">
+        <input id="passInput" type="password" placeholder="Admin passcode" required />
+        <button type="submit" class="btn-dark">Unlock</button>
+      </form>
+      <div class="msg" id="authMsg"></div>
+    </section>
+
+    <section class="panel hidden" id="queuePanel">
+      <div class="order-top" style="margin-bottom:1rem;">
+        <h1 style="margin:0;">Orders</h1>
+        <div class="row">
+          <button type="button" class="btn-dark" id="refreshBtn">Refresh</button>
+          <button type="button" class="btn-reject" id="lockBtn">Lock</button>
+        </div>
+      </div>
+      <div id="ordersList"></div>
+    </section>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+    const KEY_STORAGE = "tandelwerk_admin_key";
+
+    const authPanel = document.getElementById("authPanel");
+    const queuePanel = document.getElementById("queuePanel");
+    const authMsg = document.getElementById("authMsg");
+    const ordersList = document.getElementById("ordersList");
+
+    function getKey() { return sessionStorage.getItem(KEY_STORAGE) || ""; }
+
+    function escapeHtml(val) {
+      return String(val ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function shortItemName(item) {
+      const raw = String(item?.name || item?.id || "Item").trim();
+      const lower = raw.toLowerCase();
+      if (lower.includes("wallet")) return "Wallet";
+      if (lower.includes("keychain")) return "Keychain";
+      if (lower.includes("stand")) return "Stand";
+      return raw.replace(/^(two-tone|dual-tone|3d-printed|custom)\s+/i, "").trim() || "Item";
+    }
+
+    function formatColours(colors) {
+      if (!colors || typeof colors !== "object") return "";
+      return Object.entries(colors)
+        .filter(([, color]) => String(color || "").trim() !== "")
+        .map(([part, color]) => `${String(color).trim()} ${String(part).trim().charAt(0).toUpperCase() + String(part).trim().slice(1)}`)
+        .join(", ");
+    }
+
+    function renderItemsHtml(itemsJson) {
+      let items = [];
+      if (Array.isArray(itemsJson)) items = itemsJson;
+      else if (itemsJson) {
+        try { const parsed = JSON.parse(itemsJson); if (Array.isArray(parsed)) items = parsed; }
+        catch { return `<div class="order-item"><div><strong>Item:</strong> ${escapeHtml(itemsJson)}</div></div>`; }
+      }
+      if (!items.length) return `<div class="order-item"><div><strong>Item:</strong> —</div></div>`;
+      const sorted = [...items].sort((a, b) => shortItemName(a).localeCompare(shortItemName(b)) || formatColours(a?.colors).localeCompare(formatColours(b?.colors)));
+      return sorted.map((item) => {
+        const name = escapeHtml(shortItemName(item));
+        const colours = formatColours(item?.colors);
+        const amount = escapeHtml(Number(item?.qty ?? item?.amount ?? 1));
+        return `<div class="order-item"><div><strong>Item:</strong> ${name}</div>${colours ? `<div><strong>Colours:</strong> ${escapeHtml(colours)}</div>` : ""}<div><strong>Amount:</strong> ${amount}</div></div>`;
+      }).join("");
+    }
+
+    async function loadOrders() {
+      const key = getKey();
+      if (!key) return;
+      ordersList.innerHTML = "Loading orders...";
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=admin_orders&admin_key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        sessionStorage.removeItem(KEY_STORAGE);
+        queuePanel.classList.add("hidden");
+        authPanel.classList.remove("hidden");
+        authMsg.textContent = data.error || "Invalid passcode.";
+        return;
+      }
+      authPanel.classList.add("hidden");
+      queuePanel.classList.remove("hidden");
+      const orders = data.orders || [];
+      if (!orders.length) { ordersList.innerHTML = "<p>No orders yet.</p>"; return; }
+      ordersList.innerHTML = "";
+      orders.forEach((o) => {
+        const isPending = String(o.status || "").toLowerCase().includes("pending");
+        const card = document.createElement("div");
+        card.className = "order-card";
+        card.innerHTML = `
+          <div class="order-top"><span>${escapeHtml(o.order_id)} • $${Number(o.total || 0).toFixed(2)}</span><span class="tag">${escapeHtml(o.status)}</span></div>
+          <div class="details"><div>Buyer: <strong>@${escapeHtml(o.username)}</strong> • Zelle Ref: <strong>${escapeHtml(o.zelle_ref || "—")}</strong></div><div>Address: <strong>${escapeHtml(o.shipping_address || "—")}</strong></div><div class="order-items">${renderItemsHtml(o.items_json)}</div></div>
+          ${isPending ? `<div class="actions"><button type="button" class="btn-approve" data-act="approve_order" data-id="${escapeHtml(o.order_id)}">Approve &amp; Ready to Ship</button><button type="button" class="btn-reject" data-act="reject_order" data-id="${escapeHtml(o.order_id)}">Reject</button></div>` : ""}
+        `;
+        ordersList.appendChild(card);
+      });
+      ordersList.querySelectorAll("button[data-act]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          const res2 = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: btn.dataset.act, admin_key: getKey(), order_id: btn.dataset.id }) });
+          const data2 = await res2.json();
+          if (data2.ok) loadOrders();
+          else { alert(data2.error || "Update failed"); btn.disabled = false; }
+        });
+      });
+    }
+
+    document.getElementById("authForm").addEventListener("submit", (e) => { e.preventDefault(); authMsg.textContent = ""; sessionStorage.setItem(KEY_STORAGE, document.getElementById("passInput").value.trim()); loadOrders(); });
+    document.getElementById("refreshBtn").addEventListener("click", loadOrders);
+    document.getElementById("lockBtn").addEventListener("click", () => { sessionStorage.removeItem(KEY_STORAGE); queuePanel.classList.add("hidden"); authPanel.classList.remove("hidden"); });
+    if (getKey()) loadOrders();
+  </script>
+</body>
+</html>
+```[cite: 1]
