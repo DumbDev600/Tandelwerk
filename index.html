@@ -394,6 +394,41 @@
       );
     }
 
+    /* Floating Zelle Pay Button */
+    .floating-pay-btn {
+      position: fixed;
+      right: 1.15rem;
+      bottom: 1.15rem;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.72rem 1rem;
+      border: 2px solid var(--rule);
+      background: var(--gold);
+      color: var(--gold-ink);
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 4px 4px 0 var(--rule);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+
+    .floating-pay-btn:hover {
+      background: var(--paper);
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--rule);
+    }
+
+    .floating-pay-btn .pay-badge {
+      padding: 0.18rem 0.45rem;
+      border: 2px solid var(--rule);
+      background: var(--ink);
+      color: var(--paper);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Footer */
     .footer {
       border-top: 2px solid var(--rule);
@@ -430,6 +465,7 @@
       .row-body { padding: 1.25rem; gap: 1rem; }
       .row-actions { width: 100%; }
       .row-add-btn, .row-cta { flex: 1; }
+      .floating-pay-btn { right: 0.85rem; bottom: 0.85rem; padding: 0.65rem 0.85rem; font-size: 0.76rem; }
     }
   </style>
 </head>
@@ -489,11 +525,18 @@
     <section class="catalog" id="productGrid"></section>
   </main>
 
+  <a href="pay.html" class="floating-pay-btn" id="floatingPayBtn" title="Open Zelle Payment">
+    <span>Zelle Pay</span>
+    <span class="pay-badge" id="floatingPayAmount">$0.00</span>
+  </a>
+
   <footer class="footer">
     This is just a demo site - Purchases should not be made
   </footer>
 
   <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZKc8r3l5fN9vhUZ2G92OuD9-RNr3hpiMGSy8c50AtuQSAta5Jwr5R-EmsQTQpbkpBiw/exec";
+
     const PRODUCTS = [
       {
         id: "sliding-card-wallet",
@@ -609,6 +652,29 @@
       document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
     }
 
+    async function syncPendingZelleBadge(user) {
+      const badge = document.getElementById("floatingPayAmount");
+      let fallbackTotal = 0;
+      try {
+        const pending = JSON.parse(localStorage.getItem("tandelwerk_pending_payment") || "null");
+        if (pending && String(pending.status || "Pending Zelle").toLowerCase().includes("pending")) {
+          fallbackTotal = Number(pending.total || 0);
+        }
+      } catch {}
+      badge.textContent = `$${fallbackTotal.toFixed(2)}`;
+
+      if (!user || !user.username) return;
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=my_orders&username=${encodeURIComponent(String(user.username).trim().toLowerCase())}`);
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.orders)) return;
+        const pendingSum = data.orders
+          .filter((o) => String(o.status || "").toLowerCase().includes("pending"))
+          .reduce((sum, o) => sum + Number(o.total || 0), 0);
+        badge.textContent = `$${pendingSum.toFixed(2)}`;
+      } catch {}
+    }
+
     function addDefaultToBasket(item, btnEl) {
       if (!getCurrentUser()) {
         window.location.href = "signin.html";
@@ -660,6 +726,7 @@
 
     const currentUser = getCurrentUser();
     applyAuthLinks(currentUser);
+    syncPendingZelleBadge(currentUser);
 
     const eta = estimateDeliveryWindow(currentUser);
     const grid = document.getElementById("productGrid");
