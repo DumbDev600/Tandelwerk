@@ -34,7 +34,6 @@
 
     a { color: inherit; text-decoration: none; }
 
-    /* Top Bar (matches index.html & wallet.html) */
     .header {
       position: sticky;
       top: 0;
@@ -55,19 +54,13 @@
       gap: 1rem;
     }
 
-    .header-left {
+    .header-left, .header-right {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
       gap: 0.6rem;
+      min-width: 0;
     }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.75rem;
-    }
+    .header-right { justify-content: flex-end; gap: 0.75rem; }
 
     .icon-btn {
       display: inline-flex;
@@ -88,449 +81,96 @@
       transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
     }
 
-    .icon-btn:hover {
-      background: var(--ink);
-      color: var(--paper);
-      transform: translate(-1px, -1px);
-    }
+    .icon-btn:hover { background: var(--ink); color: var(--paper); transform: translate(-1px, -1px); }
+    .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
-    .icon-btn svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
+    .brand { font-size: 2rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: var(--ink); line-height: 1; white-space: nowrap; }
 
-    .brand {
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-align: center;
-      color: var(--ink);
-      line-height: 1;
-    }
-
-    .cart-pill {
-      display: inline-flex;
-      align-items: center;
-      border: 2px solid var(--rule);
-      background: var(--paper);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-
-    .cart-pill:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 3px 3px 0 var(--rule);
-    }
-
-    .cart-meta {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 0.55rem;
-      padding: 0 0.9rem;
-      white-space: nowrap;
-    }
-
-    .cart-count {
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .cart-cost {
-      font-size: 1.05rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: var(--ok);
-    }
-
-    .cart-pill .icon-btn {
-      width: 44px;
-      height: 42px;
-      padding: 0;
-      border: none;
-      border-left: 2px solid var(--rule);
-      background: var(--ink);
-      color: var(--gold);
-    }
-
-    .cart-pill .icon-btn:hover,
-    .cart-pill:hover .icon-btn {
-      background: var(--gold);
-      color: var(--ink);
-      transform: none;
-    }
+    .cart-pill { display: inline-flex; align-items: center; border: 2px solid var(--rule); background: var(--paper); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .cart-pill:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--rule); }
+    .cart-meta { display: inline-flex; align-items: baseline; gap: 0.55rem; padding: 0 0.9rem; white-space: nowrap; }
+    .cart-count { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cart-cost { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ok); }
+    .cart-pill .icon-btn { width: 44px; height: 42px; padding: 0; border: none; border-left: 2px solid var(--rule); background: var(--ink); color: var(--gold); }
+    .cart-pill .icon-btn:hover, .cart-pill:hover .icon-btn { background: var(--gold); color: var(--ink); transform: none; }
 
     @keyframes cartPulse {
       0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45); }
       45% { transform: scale(1.05); box-shadow: 4px 4px 0 var(--rule); }
       100% { transform: scale(1); box-shadow: none; }
     }
-
-    .cart-pill.is-bumping {
-      animation: cartPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      border-color: var(--ok);
-    }
+    .cart-pill.is-bumping { animation: cartPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1); border-color: var(--ok); }
 
     @media (max-width: 960px) {
       .nav-label { display: none; }
-      .icon-btn { width: 44px; padding: 0; }
+      .header-left .icon-btn { width: 44px; padding: 0; }
     }
 
     @media (max-width: 580px) {
       .header-inner { grid-template-columns: auto 1fr auto; gap: 0.5rem; }
       .header-left { gap: 0.4rem; }
       .brand { font-size: 1.25rem; letter-spacing: 0.06em; }
-      .icon-btn { width: 38px; height: 38px; }
+      .header-left .icon-btn { width: 38px; height: 38px; }
       .icon-btn svg { width: 18px; height: 18px; }
       .cart-meta { display: none; }
       .cart-pill .icon-btn { width: 38px; height: 38px; border-left: none; }
     }
 
-    .main {
-      width: 100%;
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 1rem 1.25rem 2rem;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 0.65rem;
-    }
-
+    .main { width: 100%; max-width: 960px; margin: 0 auto; padding: 1rem 1.25rem 2rem; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .back-link { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.65rem; }
     .back-link:hover { color: var(--ink); }
 
-    .product-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--paper);
-      border: 2px solid var(--rule);
-      align-items: stretch;
-    }
-
+    .product-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--paper); border: 2px solid var(--rule); align-items: stretch; }
     @media (max-width: 820px) {
       .main { max-width: 1200px; }
       .product-layout { grid-template-columns: 1fr; }
       .left-col { border-right: none; border-bottom: 2px solid var(--rule); }
     }
 
-    .left-col {
-      border-right: 2px solid var(--rule);
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-    }
+    .left-col { border-right: 2px solid var(--rule); display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+    .stage { position: relative; width: 100%; aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 45%, #f5f0e8 0%, #dfd7cb 100%); border-bottom: 2px solid var(--rule); overflow: hidden; }
+    .stage-bg, .layer-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .stage-bg { z-index: 0; }
+    .layer-wrap { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .layer-tint, .layer-sheen { position: absolute; inset: 0; -webkit-mask-size: cover; mask-size: cover; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+    .layer-tint { mix-blend-mode: multiply; transition: background-color 0.2s ease, background-image 0.2s ease; }
+    .layer-sheen { mix-blend-mode: screen; opacity: 0; transition: opacity 0.2s ease; }
+    .layer-sheen.is-metallic { opacity: 0.72; background-image: linear-gradient(130deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.78) 38%, rgba(255,255,255,0.12) 48%, rgba(255,255,255,0) 58%, rgba(255,255,255,0.45) 72%, rgba(255,255,255,0) 85%); }
 
-    .stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: radial-gradient(circle at 50% 45%, #f5f0e8 0%, #dfd7cb 100%);
-      border-bottom: 2px solid var(--rule);
-      overflow: hidden;
-    }
+    .features-panel { padding: 0.9rem 1.25rem 1.05rem; background: var(--bg); flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .features-title { font-size: 0.86rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.55rem; padding-bottom: 0.35rem; border-bottom: 2px solid var(--rule); }
+    .features-list { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1.25rem; }
+    .features-list li { position: relative; padding-left: 0.95rem; font-size: 0.9rem; color: var(--ink); font-weight: 700; line-height: 1.3; }
+    .features-list li::before { content: "-"; position: absolute; left: 0; top: 0; color: var(--gold); font-weight: 900; }
+    @media (max-width: 500px) { .features-list { grid-template-columns: 1fr; } }
 
-    .stage-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .layer-wrap {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-    }
-
-    .layer-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .layer-tint,
-    .layer-sheen {
-      position: absolute;
-      inset: 0;
-      -webkit-mask-size: cover;
-      mask-size: cover;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      mask-position: center;
-    }
-
-    .layer-tint {
-      mix-blend-mode: multiply;
-      transition: background-color 0.2s ease, background-image 0.2s ease;
-    }
-
-    .layer-sheen {
-      mix-blend-mode: screen;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .layer-sheen.is-metallic {
-      opacity: 0.72;
-      background-image: linear-gradient(
-        130deg,
-        rgba(255, 255, 255, 0) 20%,
-        rgba(255, 255, 255, 0.78) 38%,
-        rgba(255, 255, 255, 0.12) 48%,
-        rgba(255, 255, 255, 0) 58%,
-        rgba(255, 255, 255, 0.45) 72%,
-        rgba(255, 255, 255, 0) 85%
-      );
-    }
-
-    /* Features directly under photo in a 2-column ledger grid */
-    .features-panel {
-      padding: 0.9rem 1.25rem 1.05rem;
-      background: var(--bg);
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .features-title {
-      font-size: 0.86rem;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 0.55rem;
-      padding-bottom: 0.35rem;
-      border-bottom: 2px solid var(--rule);
-    }
-
-    .features-list {
-      list-style: none;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.4rem 1.25rem;
-    }
-
-    .features-list li {
-      position: relative;
-      padding-left: 0.95rem;
-      font-size: 0.9rem;
-      color: var(--ink);
-      font-weight: 700;
-      line-height: 1.3;
-    }
-
-    .features-list li::before {
-      content: "-";
-      position: absolute;
-      left: 0;
-      top: 0;
-      color: var(--gold);
-      font-weight: 900;
-    }
-
-    @media (max-width: 500px) {
-      .features-list { grid-template-columns: 1fr; }
-    }
-
-    .config-col {
-      padding: 1.5rem 1.65rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.25rem;
-    }
-
-    .title {
-      font-size: 1.75rem;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-
-    .price-block {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.65rem;
-      margin-top: 0.7rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .price-now {
-      font-size: 1.55rem;
-      font-weight: 900;
-      color: var(--ink);
-    }
-
-    .price-was {
-      color: var(--muted);
-      text-decoration: line-through;
-      font-weight: 700;
-    }
-
-    .badge {
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--sale-text);
-      background: var(--sale-bg);
-      border: 2px solid var(--sale-border);
-      padding: 0.2rem 0.55rem;
-    }
-
-    .ship-meta {
-      margin-top: 0.5rem;
-      font-size: 0.86rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
+    .config-col { padding: 1.5rem 1.65rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem; min-width: 0; }
+    .title { font-size: 1.75rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+    .price-block { display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.7rem; font-variant-numeric: tabular-nums; }
+    .price-now { font-size: 1.55rem; font-weight: 900; color: var(--ink); }
+    .price-was { color: var(--muted); text-decoration: line-through; font-weight: 700; }
+    .badge { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sale-text); background: var(--sale-bg); border: 2px solid var(--sale-border); padding: 0.2rem 0.55rem; }
+    .ship-meta { margin-top: 0.5rem; font-size: 0.86rem; color: var(--muted); font-weight: 700; }
     .picker-group { margin-top: 1.1rem; }
-    .picker-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
+    .picker-label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.5rem; }
     .picker-label span { color: var(--muted); font-weight: 700; }
-
     .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-
-    .swatch {
-      width: 34px;
-      height: 34px;
-      border: 2px solid var(--rule);
-      cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-
+    .swatch { width: 34px; height: 34px; border: 2px solid var(--rule); cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .swatch:hover { transform: translate(-1px, -1px); }
-    .swatch.active {
-      box-shadow: 3px 3px 0 var(--gold);
-      transform: translate(-1px, -1px);
-    }
+    .swatch.active { box-shadow: 3px 3px 0 var(--gold); transform: translate(-1px, -1px); }
 
-    .actions {
-      position: relative;
-      display: flex;
-      gap: 0.75rem;
-    }
+    .actions { position: relative; display: flex; gap: 0.75rem; }
+    .qty-box { display: inline-flex; align-items: center; border: 2px solid var(--rule); background: var(--bg); }
+    .qty-box button { width: 42px; height: 48px; border: none; background: transparent; color: var(--ink); font-size: 1.15rem; font-weight: 900; cursor: pointer; }
+    .qty-box button:hover { background: var(--ink); color: var(--paper); }
+    .qty-box span { min-width: 38px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .add-btn { flex: 1; height: 48px; border: 2px solid var(--rule); background: var(--gold); color: var(--ink); font-size: 0.9rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease; }
+    .add-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--rule); }
+    .add-btn.is-added { background: var(--ok); color: #ffffff; }
 
-    .qty-box {
-      display: inline-flex;
-      align-items: center;
-      border: 2px solid var(--rule);
-      background: var(--bg);
-    }
-
-    .qty-box button {
-      width: 42px;
-      height: 48px;
-      border: none;
-      background: transparent;
-      color: var(--ink);
-      font-size: 1.15rem;
-      font-weight: 900;
-      cursor: pointer;
-    }
-
-    .qty-box button:hover {
-      background: var(--ink);
-      color: var(--paper);
-    }
-
-    .qty-box span {
-      min-width: 38px;
-      text-align: center;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .add-btn {
-      flex: 1;
-      height: 48px;
-      border: 2px solid var(--rule);
-      background: var(--gold);
-      color: var(--ink);
-      font-size: 0.9rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .add-btn:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 4px 4px 0 var(--rule);
-    }
-
-    .add-btn.is-added {
-      background: var(--ok);
-      color: #ffffff;
-    }
-
-    .fly-pill {
-      position: fixed;
-      z-index: 80;
-      pointer-events: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 52px;
-      padding: 0.5rem 1rem;
-      border: 2px solid var(--rule);
-      background: var(--ok);
-      color: #ffffff;
-      font-size: 1.1rem;
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-      box-shadow: 3px 3px 0 var(--rule);
-      transform: translate(-50%, -50%);
-    }
-
-    .status {
-      margin-top: 0.55rem;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--ok);
-      min-height: 1.15rem;
-    }
+    .fly-pill { position: fixed; z-index: 80; pointer-events: none; display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 0.5rem 1rem; border: 2px solid var(--rule); background: var(--ok); color: #ffffff; font-size: 1.1rem; font-weight: 900; white-space: nowrap; box-shadow: 3px 3px 0 var(--rule); transform: translate(-50%, -50%); }
+    .status { margin-top: 0.55rem; font-size: 0.85rem; font-weight: 700; color: var(--ok); min-height: 1.15rem; }
+    .footer { border-top: 2px solid var(--rule); background: var(--paper); color: var(--muted); text-align: center; padding: 1.15rem 1.25rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
   </style>
 </head>
 <body>
@@ -538,35 +178,19 @@
     <div class="header-inner">
       <div class="header-left">
         <a href="signin.html" id="accountLink" class="icon-btn" aria-label="Account" title="Account">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4"></circle>
-            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
-          </svg>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
           <span class="nav-label">Account</span>
         </a>
         <a href="track.html" class="icon-btn" aria-label="Track order" title="Track Order">
-          <svg viewBox="0 0 24 24">
-            <rect x="5" y="4" width="14" height="17" rx="2"></rect>
-            <path d="M9 4V2h6v2"></path>
-            <path d="M8.5 10h7"></path>
-            <path d="M8.5 14h7"></path>
-            <path d="M8.5 18h5"></path>
-          </svg>
+          <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V2h6v2"></path><path d="M8.5 10h7"></path><path d="M8.5 14h7"></path><path d="M8.5 18h5"></path></svg>
           <span class="nav-label">Track Order</span>
         </a>
         <a href="orders.html" id="ordersLink" class="icon-btn" aria-label="Orders" title="Orders">
-          <svg viewBox="0 0 24 24">
-            <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path>
-            <path d="M9 7h6"></path>
-            <path d="M9 11h6"></path>
-            <path d="M9 15h4"></path>
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path><path d="M9 7h6"></path><path d="M9 11h6"></path><path d="M9 15h4"></path></svg>
           <span class="nav-label">Orders</span>
         </a>
       </div>
-
       <a href="index.html" class="brand">Tandelwerk</a>
-
       <div class="header-right">
         <a href="checkout.html" class="cart-pill" id="cartLink" aria-label="Shopping basket" title="Basket">
           <span class="cart-meta">
@@ -574,11 +198,7 @@
             <span class="cart-cost" id="cartCost">$0.00</span>
           </span>
           <span class="icon-btn">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 11h14l-1.5 9h-11z"></path>
-              <path d="M8 11l4-7 4 7"></path>
-              <path d="M9 15h6"></path>
-            </svg>
+            <svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 9h-11z"></path><path d="M8 11l4-7 4 7"></path><path d="M9 15h6"></path></svg>
           </span>
         </a>
       </div>
@@ -591,22 +211,12 @@
       <div class="left-col">
         <div class="stage">
           <img class="stage-bg" src="images/phone-bg.png" alt="" aria-hidden="true" />
-
           <div class="layer-wrap">
             <img class="layer-img" src="images/phone-white.png" alt="Portable Phone Holder" />
-            <div
-              class="layer-tint"
-              id="holderMask"
-              style="background-color: #18181b; -webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"
-            ></div>
-            <div
-              class="layer-sheen"
-              id="holderSheen"
-              style="-webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"
-            ></div>
+            <div class="layer-tint" id="holderMask" style="background-color: #18181b; -webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"></div>
+            <div class="layer-sheen" id="holderSheen" style="-webkit-mask-image: url('images/phone-white.png'); mask-image: url('images/phone-white.png');"></div>
           </div>
         </div>
-
         <aside class="features-panel">
           <h2 class="features-title">Features</h2>
           <ul class="features-list">
@@ -626,8 +236,7 @@
             <span class="price-now">$5.99</span>
             <span class="badge">40% off</span>
           </div>
-          <div class="ship-meta" id="shipMeta">🚚 Est. 3–5 days • Flat shipping +$5.82</div>
-
+          <div class="ship-meta" id="shipMeta">Est. 3–5 days • Flat shipping +$5.82</div>
           <div class="picker-group">
             <div class="picker-label">Color <span id="colorLabel">Black</span></div>
             <div class="swatches" id="colorSwatches"></div>
@@ -649,24 +258,19 @@
     </section>
   </main>
 
+  <footer class="footer">
+    This is just a demo site - Purchases should not be made
+  </footer>
+
+  <script src="basket.js"></script>
   <script>
     const FLAT_SHIPPING = 5.82;
-    const ITEM = { id: "portable-phone-holder", name: "Portable Phone Holder", price: 5.99 };
+    const ITEM = { id: "portable-phone-holder", name: "Portable Phone Holder", price: 5.99, compareAtPrice: 9.99 };
     const COLORS = [
       { name: "Black", hex: "#18181b" },
       { name: "White", hex: "#f1f5f9" },
-      {
-        name: "Silver",
-        hex: "#9ca3af",
-        metallic: true,
-        gradient: "linear-gradient(135deg, #6b7280 0%, #e5e7eb 28%, #9ca3af 50%, #f9fafb 70%, #6b7280 100%)"
-      },
-      {
-        name: "Gold",
-        hex: "#eab308",
-        metallic: true,
-        gradient: "linear-gradient(135deg, #a16207 0%, #fef08a 26%, #d97706 48%, #fde047 72%, #854d0e 100%)"
-      },
+      { name: "Silver", hex: "#9ca3af", metallic: true, gradient: "linear-gradient(135deg, #6b7280 0%, #e5e7eb 28%, #9ca3af 50%, #f9fafb 70%, #6b7280 100%)" },
+      { name: "Gold", hex: "#eab308", metallic: true, gradient: "linear-gradient(135deg, #a16207 0%, #fef08a 26%, #d97706 48%, #fde047 72%, #854d0e 100%)" },
       { name: "Red", hex: "#ef4444" },
       { name: "Orange", hex: "#f97316" },
       { name: "Yellow", hex: "#facc15" },
@@ -674,40 +278,6 @@
       { name: "Blue", hex: "#2563eb" },
       { name: "Purple", hex: "#9333ea" }
     ];
-
-    function getCurrentUser() {
-      try {
-        const raw = localStorage.getItem("tandelwerk_user");
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || (!parsed.id && !parsed.username)) return null;
-        return parsed;
-      } catch {
-        return null;
-      }
-    }
-
-    function requireSignedIn() {
-      if (!getCurrentUser()) {
-        window.location.replace("signin.html");
-        return false;
-      }
-      return true;
-    }
-
-    function applyAuthLinks(user) {
-      const accountLink = document.getElementById("accountLink");
-      const ordersLink = document.getElementById("ordersLink");
-      const cartLink = document.getElementById("cartLink");
-      if (accountLink) accountLink.href = "signin.html";
-      if (!user) {
-        if (ordersLink) ordersLink.href = "signin.html";
-        if (cartLink) cartLink.href = "signin.html";
-      } else {
-        if (ordersLink) ordersLink.href = "orders.html";
-        if (cartLink) cartLink.href = "checkout.html";
-      }
-    }
 
     function estimateDeliveryWindow(user) {
       if (!user) return "3–5 days";
@@ -732,7 +302,6 @@
       const maskEl = document.getElementById(maskId);
       const sheenEl = document.getElementById(sheenId);
       document.getElementById(labelId).textContent = colorObj.name;
-
       if (colorObj.gradient) {
         maskEl.style.backgroundColor = "transparent";
         maskEl.style.backgroundImage = colorObj.gradient;
@@ -740,77 +309,39 @@
         maskEl.style.backgroundImage = "none";
         maskEl.style.backgroundColor = colorObj.hex;
       }
-
       sheenEl.classList.toggle("is-metallic", Boolean(colorObj.metallic));
     }
 
-    function syncCartHeader() {
-      let cart = [];
-      try {
-        cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
-      } catch {
-        cart = [];
-      }
-
-      const count = cart.reduce((sum, c) => sum + Number(c.qty || 0), 0);
-      const savedTotal = Number(localStorage.getItem("tandelwerk_cart_total") || 0);
-      const computedTotal = cart.reduce(
-        (sum, c) => sum + Number(c.price || 0) * Number(c.qty || 0),
-        0
-      );
-      const total = cart.length ? computedTotal : savedTotal;
-
-      document.getElementById("cartCount").textContent =
-        `${count} ${count === 1 ? "item" : "items"}`;
-      document.getElementById("cartCost").textContent = `$${total.toFixed(2)}`;
-    }
-
-    const currentUser = getCurrentUser();
-    applyAuthLinks(currentUser);
-    syncCartHeader();
+    const currentUser = TW_CART.getUser();
+    TW_CART.applyAuthLinks(currentUser);
+    TW_CART.load();
     document.getElementById("shipMeta").textContent =
-      `🚚 Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
+      `Est. ${estimateDeliveryWindow(currentUser)} • Flat shipping +$${FLAT_SHIPPING.toFixed(2)}`;
 
     let selectedColor = COLORS[0];
     let qty = 1;
-
     applyColor("holderMask", "holderSheen", "colorLabel", selectedColor);
 
-    function buildSwatches(containerId, onSelect, initialHex) {
-      const wrap = document.getElementById(containerId);
-      COLORS.forEach((c) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "swatch" + (c.hex === initialHex ? " active" : "");
-        if (c.gradient) {
-          btn.style.backgroundImage = c.gradient;
-        } else {
-          btn.style.backgroundColor = c.hex;
-        }
-        btn.title = c.name;
-        btn.addEventListener("click", () => {
-          wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
-          btn.classList.add("active");
-          onSelect(c);
-        });
-        wrap.appendChild(btn);
+    const wrap = document.getElementById("colorSwatches");
+    COLORS.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swatch" + (c.hex === selectedColor.hex ? " active" : "");
+      if (c.gradient) btn.style.backgroundImage = c.gradient;
+      else btn.style.backgroundColor = c.hex;
+      btn.title = c.name;
+      btn.addEventListener("click", () => {
+        wrap.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
+        btn.classList.add("active");
+        selectedColor = c;
+        applyColor("holderMask", "holderSheen", "colorLabel", c);
       });
-    }
-
-    buildSwatches("colorSwatches", (c) => {
-      selectedColor = c;
-      applyColor("holderMask", "holderSheen", "colorLabel", c);
-    }, selectedColor.hex);
+      wrap.appendChild(btn);
+    });
 
     const qtyVal = document.getElementById("qtyVal");
-    document.getElementById("qtyMinus").addEventListener("click", () => {
-      qty = Math.max(1, qty - 1);
-      qtyVal.textContent = qty;
-    });
-    document.getElementById("qtyPlus").addEventListener("click", () => {
-      qty += 1;
-      qtyVal.textContent = qty;
-    });
+    document.getElementById("qtyMinus").addEventListener("click", () => { qty = Math.max(1, qty - 1); qtyVal.textContent = qty; });
+    document.getElementById("qtyPlus").addEventListener("click", () => { qty += 1; qtyVal.textContent = qty; });
 
     const addBtn = document.getElementById("addBtn");
     const cartLink = document.getElementById("cartLink");
@@ -827,42 +358,29 @@
       const fromRect = addBtn.getBoundingClientRect();
       const targetEl = cartLink.querySelector(".icon-btn") || cartLink;
       const toRect = targetEl.getBoundingClientRect();
-
       const startX = fromRect.left + fromRect.width / 2;
       const startY = fromRect.top + fromRect.height / 2;
       const endX = toRect.left + toRect.width / 2;
       const endY = toRect.top + toRect.height / 2;
-
       const ctrlX = startX + (endX - startX) * 0.35;
       const ctrlY = Math.min(startY, endY) - 25;
 
       const flyer = document.createElement("div");
       flyer.className = "fly-pill";
       flyer.textContent = `+${addedQty}`;
-      flyer.style.left = "0px";
-      flyer.style.top = "0px";
       document.body.appendChild(flyer);
 
       const frames = [];
-      const steps = 20;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
         const x = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX;
         const y = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY;
         const scale = 1 - t * 0.45;
         const opacity = t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15;
-        frames.push({
-          transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
-          opacity
-        });
+        frames.push({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`, opacity });
       }
 
-      const anim = flyer.animate(frames, {
-        duration: 950,
-        easing: "ease-in-out",
-        fill: "forwards"
-      });
-
+      const anim = flyer.animate(frames, { duration: 950, easing: "ease-in-out", fill: "forwards" });
       anim.onfinish = () => {
         flyer.remove();
         void cartLink.offsetWidth;
@@ -876,34 +394,35 @@
       }, 1400);
     }
 
-    addBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (!requireSignedIn()) return;
+    addBtn.addEventListener("click", async () => {
+      if (!TW_CART.getUser()) {
+        window.location.replace("signin.html");
+        return;
+      }
 
+      addBtn.disabled = true;
       const addedQty = qty;
-      const cart = JSON.parse(localStorage.getItem("tandelwerk_cart") || "[]");
+      const cart = TW_CART.getItems();
       const key = `${ITEM.id}|${selectedColor.name}`;
       const existing = cart.find((entry) => entry.key === key);
-      if (existing) {
-        existing.qty += addedQty;
-      } else {
-        cart.push({
-          key,
-          id: ITEM.id,
-          name: ITEM.name,
-          price: ITEM.price,
-          qty: addedQty,
-          color: selectedColor.name
-        });
-      }
-      const subtotal = cart.reduce((sum, entry) => sum + entry.price * entry.qty, 0);
-      localStorage.setItem("tandelwerk_cart", JSON.stringify(cart));
-      localStorage.setItem("tandelwerk_cart_total", subtotal.toFixed(2));
-      syncCartHeader();
-      document.getElementById("statusMsg").textContent =
-        `Added ${addedQty}× ${ITEM.name} (${selectedColor.name}).`;
+      if (existing) existing.qty += addedQty;
+      else cart.push({
+        key,
+        id: ITEM.id,
+        name: ITEM.name,
+        price: ITEM.price,
+        compareAtPrice: ITEM.compareAtPrice,
+        qty: addedQty,
+        color: selectedColor.name
+      });
 
-      triggerAddAnimation(addedQty);
+      try {
+        await TW_CART.save(cart);
+        document.getElementById("statusMsg").textContent = `Added ${addedQty}× ${ITEM.name} (${selectedColor.name}).`;
+        triggerAddAnimation(addedQty);
+      } finally {
+        addBtn.disabled = false;
+      }
     });
   </script>
 </body>
